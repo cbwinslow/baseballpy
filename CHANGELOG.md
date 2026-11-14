@@ -5,6 +5,7 @@ All notable changes. The version is bumped at release time (see `docs/RELEASING.
 ## Unreleased
 
 ### Added
+- `verify-roundtrip` checks the MLB API datasets cell by cell from the raw JSON (loose files and response-log segments), read-only; an error on one answer exits 1 (ADR 129).
 - `v_pitches_unique`: a view with one row per Statcast pitch key; the dataset keeps the provider's repeated 2026 rows (ADR 115, 119).
 - `baseballpy run PLAN [--every 6h]`: a Python supervisor that keeps a plan running (child process per stage, retries with backoff, resumes after a restart, no OS scheduler; ADR 90), `baseballpy backfill --stage`, and the queue on the `status` screen.
 - Cross-platform behavior (ADR 89): LF line endings for every written text file and in every checkout (`.gitattributes`), `spawn` worker processes, UTF-8 console output, and `tests/test_portability.py` enforcing it.
