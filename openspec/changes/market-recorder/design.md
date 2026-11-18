@@ -1,0 +1,172 @@
+# Design: market-recorder
+
+Status: PLAN (2026-11-17). Nothing here is built. Facts marked UNVERIFIED must be probed (tasks 2.1 and 2.2) before
+a schema or a rule depends on them; never invent a field name (AGENTS.md section 11.2).
+
+## 1. What the providers say (research, 2026-11-17, from `mlbpy/docs/data/LIVE_FEEDS.md` section 4 and the vendor pages)
+
+| Item | Kalshi | Polymarket |
+|---|---|---|
+| Market channel | `wss://api.elections.kalshi.com/trade-api/ws/v2` | `wss://ws-subscriptions-clob.polymarket.com/ws/market` |
+| Listening needs a key | handshake headers signed with the owner's key (key id, timestamp, signature), same scheme as REST (`sources/kalshi/signing.py` exists) | none stated |
+| Channels / events | `ticker` (best bid and ask, last price, volume), `trade`, order-book snapshot plus deltas (listed as private by the doc; a third-party SDK says otherwise: UNVERIFIED) | `price_change`, `last_trade_price`, book events |
+| Keepalive | server pings after about 10 s of silence; the client must answer (the library does) | the client sends the text `PING` about every 10 s and expects `PONG` |
+| Scores | none | separate socket `wss://sports-api.polymarket.com/ws`: score, period, live, ended for every game (informational, may be delayed) |
+| Message timestamps | UNVERIFIED (check the reference) | UNVERIFIED |
+| Sequence numbers | per-subscription `sid` and `seq` on order-book channels: UNVERIFIED | none known; book events carry a hash: UNVERIFIED |
+| Subscription limits | UNVERIFIED | UNVERIFIED (number of asset ids per socket) |
+
+Search before building (AGENTS.md 13.2) is task 2.1/2.2: read the vendor reference pages, the open-source clients
+(`py-clob-client`, Kalshi's starter code, community recorders) and record what they do for reconnects, resync and
+limits in this file ("Evidence log", below).
+
+## 2. Shape (one process, one event loop, no new service)
+
+    subscription planner (today's MLB game markets: lake catalog + REST refresh every few minutes)
+            | market tickers (Kalshi), token ids (Polymarket)
+            v
+    one task per socket: kalshi-ws, polymarket-market-ws, polymarket-sports-ws
+       | each message: arrival stamp (core/clock) -> journal append -> bounded queue
+       |        reconnect (tenacity, jitter) / silence watchdog / gap marker
+       v
+    market journal  raw/<source>/_market_ws/<UTC date>/<connection_id>.journal.zst     [slice 2]
+            | records
+            v
+    normalizers (pure; schemas from probes) -> segment writer (commit every N s) -> typed datasets   [slice 4]
+
+Layers keep the AGENTS.md section 2 boundaries: `core/ws.py` is the only module that imports `websockets` (same rule as
+`httpx` in `core/http.py`); extractors do not import DuckDB; normalizers are pure functions; sinks do not import
+network libraries. The recorder registers as an `IngestAdapter`-compatible source only for its datasets (the batch
+runner never starts it); the process itself is the `record` command, like `live` is for MLB games.
+
+## 3. Decisions (ADRs 145 to 147, all "Proposed" until the owner confirms in task 0.1)
+
+1. **Own command, own journal, shared record container (ADR 145).** `baseballpy record markets`, separate from
+   `baseballpy live`, so a market problem never stops game capture and the other way round. The journal reuses the
+   proven container of `core/responselog.py` (header with sizes and crc32, zstd frames, torn tail cut on start) with a
+   new record kind: arrival stamp (us), connection id, connection sequence number, direction, channel, raw payload
+   bytes. Rejected: reusing the HTTP answer record unchanged (url/status/etag are meaningless for a message); one
+   journal for all sockets (a torn write holds back all feeds; replay needs to demultiplex).
+2. **Group commit, not fsync per message (ADR 145).** The MLB journal fsyncs every record (a few per second). Markets
+   can send hundreds of messages per second on a busy night. Frames are flushed when 100 ms or 256 messages have
+   passed, whichever first; the loss window after a hard crash is therefore at most that, and is stated in the docs.
+   The arrival stamp is taken *before* the message is queued, never at flush time. UNVERIFIED rates: measured in
+   task 7.2; the numbers go here.
+3. **`websockets` library (ADR 146).** Pure Python, asyncio, handshake `additional_headers`, protocol pings and
+   automatic pong, wide use. Considered: `aiohttp` (banned, a second HTTP stack), `httpx-ws` (young, extra layer
+   over httpx), `picows` (fast, C extension; speed is not our limit at these rates, wheels on Windows uncertain).
+   New dependency rules apply: change, ADR, `TOOLING.md` row, reference excerpt (task 3.2).
+4. **One arrival clock (ADR 147, request R4).** See section 4.
+5. **Journal, then parse.** A message is appended before it is decoded; a message that fails to parse goes to the
+   dead-letter quarantine (AGENTS.md section 7) *and* stays in the journal. The journal is the truth; typed tables
+   are rebuilt from it and must be identical on every rebuild (section 15).
+6. **Read-only by construction.** The Kalshi socket accepts only the commands `subscribe`, `unsubscribe`,
+   `update_subscription` and `list_subscriptions` (UNVERIFIED names; the allowlist is written from the doc in task
+   2.2) and Polymarket only the subscription messages and `PING`. A test fails when any other message type is ever
+   sent, and when the module imports an order route. The key may be a read-only key; the docs tell the owner to
+   create one.
+7. **No key in the repo or the data.** The handshake headers are built in memory by `signing.py` from the existing
+   `KalshiConfig` (environment, read in `core/config.py` only). Logs, audit records, the journal and quarantine never
+   contain the key id, the signature or the private key (a test greps every file the recorder writes against fake
+   key values). `.gitignore` and a secret-scan test cover the PEM pattern.
+
+## 4. One clock (R4, ADR 147)
+
+- `ArrivalClock.now_us()` returns UTC microseconds. It is computed as `anchor_wall_us + (perf_counter_ns() -
+  anchor_mono_ns) // 1000`: monotonic inside a run (no jumps when Windows adjusts the wall clock), strictly
+  non-decreasing, and the same call is used for market messages and MLB poll answers. A `ClockSource` Protocol lets
+  tests use a fake.
+- **Start-up check.** Before recording, query an NTP server with one SNTP request (48-byte UDP packet, stdlib
+  `socket`, about 25 lines; no new dependency; `ntplib` was considered and rejected as a package for one packet).
+  Several servers, median offset. The audit record `clock_check` carries offset_ms, round trip, server and verdict.
+  Warn above 100 ms; `--require-clock-check` (default on for `record`) refuses to start above 250 ms. The offset is
+  logged and stored in the journal header, never silently applied: stamps stay the machine's clock, so a replay is
+  identical; the header lets an analysis correct them.
+- **Re-check** every hour of a run; a drift change above 50 ms is logged.
+- **Provider stamps are kept as data.** Every provider timestamp (message time, MLB `metaData.timeStamp`, play-end
+  time) is stored as written beside our arrival stamp. Delay = arrival minus provider time, and only valid when the
+  clock check passed.
+- **MLB side.** The live journal already stamps `fetched-at` per answer (ADR 138). Task 1.3 checks its resolution
+  and source; if it is below microseconds or not the shared clock, the journal switches to `ArrivalClock` with a
+  record-format version bump (old journals stay readable). The stamp must be taken when the response arrives, not when
+  it is parsed.
+- **Time-join test (R4 Done-when).** Replay a recorded MLB game journal and a market journal, put both in DuckDB and
+  join with an `ASOF JOIN` on the arrival stamp; the test asserts the row count and a few known pairs. The join itself
+  is documented in `docs/QUICKSTART.md` as SQL; no joined dataset is built here (the market-to-game link is mlbpy's
+  `game_index`).
+
+## 5. Failure handling
+
+| Failure | Behaviour |
+|---|---|
+| Socket closes or errors | reconnect with exponential backoff and jitter (tenacity), new connection id, gap marker written; subscriptions are re-sent |
+| No message for N seconds | Kalshi: no ping seen in 30 s; Polymarket: no `PONG` within 2 pings; N is per socket, quiet markets are not an error as long as the heartbeat answers. The watchdog reconnects |
+| Sequence gap (Kalshi order-book `seq`, UNVERIFIED) | write a `gap` marker row, unsubscribe and resubscribe to get a fresh snapshot, count it in the audit record |
+| Polymarket has no sequence | after every reconnect take a REST book snapshot (`GET /book`, UNVERIFIED route) and journal it as a snapshot record, so every gap is bounded by two stamps |
+| Parse failure | quarantine plus journal (section 3.5) |
+| Slow disk | bounded queue (about 1,000 messages); when full the socket reader waits, never drops silently; a high-water mark is audited |
+| Server rate-limit / too many subscriptions | the planner splits across sockets within the documented limits (UNVERIFIED), audited |
+| `Ctrl-C` | flush the group commit, close sockets, write a final audit record |
+| Two recorders | OS file lock per source name (`kalshi-ws`, `polymarket-ws`), separate from the REST host lock of ADR 72 (Kalshi REST and websocket share a host name; a download must not block a recorder) |
+
+## 6. Typed datasets (names provisional; columns come only from probes, task 2.1 and 2.2)
+
+Every table carries the common columns `arrival_us` (timestamp[us, UTC]), `connection_id` (string), `conn_seq`
+(int64), `provider_ts` (as written by the provider), and `_extras` (anything not typed yet, so nothing is lost).
+
+| Dataset | One row is | Source channel |
+|---|---|---|
+| `kalshi.ws_ticker` | one ticker update | `ticker` |
+| `kalshi.ws_trades` | one trade message | `trade` |
+| `kalshi.ws_book_events` | one snapshot or delta line | order-book channel (if the key allows) |
+| `polymarket.ws_price_changes` | one price level change | market channel |
+| `polymarket.ws_last_trades` | one last-trade message | market channel |
+| `polymarket.ws_book_snapshots` | one book snapshot | market channel and REST snapshot after reconnect |
+| `polymarket.ws_sports` | one score or status message | sports channel |
+| `<source>.ws_gaps` | one gap or reconnect marker | recorder |
+
+Keys: `(connection_id, conn_seq)` is unique per table (asserted). Registered through the dataset registry so views
+(`kalshi_ws_ticker`, ...) and the generated docs come from it. Written as committed segments (commit line of ADR 95)
+so a DuckDB query sees rows while the recorder runs; no mid-run edits of committed data.
+
+## 7. Verification plan
+
+1. Unit tests with an in-process fake websocket server (`websockets.serve` on localhost; no external network, per
+   AGENTS.md 9.4): normal flow, drop and reconnect, silence, gap marker, parse failure, slow sink, `Ctrl-C`.
+2. Replay equality: rows rebuilt from a journal equal the rows the live run wrote.
+3. Property tests (`hypothesis`) for the record container and the normalizers on arbitrary bytes and unknown fields.
+4. Secret and read-only tests (section 3.6, 3.7).
+5. **Plumbing run now, in the offseason:** one hour against real markets (Polymarket needs no key; Kalshi with the
+   owner's key). Other sports are live in November, so rates, reconnects and sizes get measured before February.
+6. **MLB run in February to March 2027:** spring-training games first (Kalshi has a `KXMLBSTGAME` series), then
+   Opening Day; the clock check, the delay between provider stamps and arrival, and the Kalshi-versus-feed lag
+   (the historical 4.6 s number) are measured and written here.
+
+## 8. Order of work and the February 2027 deadline
+
+0 (owner: confirm ADRs, create key) -> 1 clock (no key needed) -> 2.1 Polymarket probe -> 3 journal and `core/ws.py`
+-> 4.1 and 4.2 Polymarket recorder (first real hour, no key) -> 2.2 and 4.3 Kalshi (when the key exists) -> 5 typed
+tables -> 6 time join -> 7 CLI and live runs -> 8 close. Polymarket first because it needs no key; the clock and
+journal first because everything else sits on them.
+
+## 9. Open questions
+
+- Does Kalshi's key level allow order-book channels for a read-only key? (task 2.2)
+- Message timestamps from either provider: present? resolution? (task 2.1, 2.2)
+- Subscription limits per socket. (task 2.1, 2.2)
+- How much disk per game night? Measured in 7.2; a retention and compaction rule for finished journals is a later change.
+
+## Evidence log
+(empty: filled while tasks 2.1, 2.2, 7.2 and 7.3 run)
+
+## Evidence log: slice 1.1-1.2 (2026-11-18)
+- `core/clock.py` written by Gemini 4 Hydrogen (high) from a brief, then reviewed read-only by Gemini 4 Hydrogen. The review found
+  real defects (spoofable reply: no nonce or peer check; missing leap, stratum, zero receive time and negative round trip
+  checks; broadcast mode accepted; round trip measured on the OS wall clock; config limits missing). All fixed in a second pass.
+- Real check on this PC: `check_clock(ClockConfig())` gave verdict ok, offset 16.4 ms, round trip 10.7 ms (time.google.com).
+- Open item kept for slice 4: the hourly re-check loop itself (helper `drift_changed` and settings `recheck_interval_s`,
+  `drift_warn_ms` exist).
+- Slice 1.3: the live journal's `fetched_at` already had microsecond ISO text but came from `datetime.now()` inside the
+  write thread (after thread scheduling). It now comes from `get_clock().now_us()` taken when the answer returns, in the same
+  ISO format, so no record-format version bump was needed and old journals read unchanged. Limit: the stamp is taken after
+  `HttpClient.get` returns (retries included); a stamp inside the client would be earlier by the decode time only.

@@ -706,3 +706,51 @@ only with the four gates, `docs generate --check` and `openspec validate --specs
 | B-480 | easy-downloads 2.1: tests first for the Python interface (`download`, `update`, `backfill`) | DONE | after B-479; the tests fail for the right reason |
 | B-481 | easy-downloads 2.2: `baseballpy.download`, `update`, `backfill` | DONE | after B-480; tests, mypy and docs check pass |
 | B-482 | easy-downloads 3.1: docs (quickstart, backfill page, README), ADR 144, evidence, gates, archive | DONE | after B-481; every command and Python line in the docs is run once |
+
+## AJ. Market recorder and one clock (`market-recorder`, requests R1 and R4 of mlbpy)
+
+Goal: record the Kalshi and Polymarket websockets with arrival stamps on one clock shared with the live MLB journal, so
+real delays can be measured and games and prices joined by time. Deadline: slices 1 to 7.2 before February 2027 (spring
+training). Read-only; no key in the repo; Claude never handles the owner's key. Plan and evidence: the change's
+`design.md`. Polymarket first (no key needed). Tests first in every slice.
+
+| ID | Task | Status | Done when |
+|---|---|---|---|
+| B-483 | `market-recorder 0.1`: owner confirms ADR 145 (shape and journal), 146 (`websockets`) and 147 (arrival clock) | OWNER | the three ADRs say Accepted with the date, or the owner's changes are written into them |
+| B-484 | `market-recorder 0.2`: owner creates a read-only Kalshi API key, keeps the private key file outside the repo, sets `BASEBALLPY_KALSHI_KEY_ID` and `BASEBALLPY_KALSHI_PRIVATE_KEY_PATH` | OWNER | `baseballpy doctor` reports the Kalshi key as usable (no value printed); Claude never sees the key |
+| B-485 | market-recorder 1.1: tests first for the arrival clock and the SNTP start-up check | DONE (tests/test_arrival_clock.py, 69 tests) | `tests/test_arrival_clock.py` fails for the missing module |
+| B-486 | market-recorder 1.2: core/clock.py (ArrivalClock, ClockSource, SNTP check), config, audit record clock_check | DONE (real check: ok, 16 ms offset, time.google.com) | after B-485; its tests and `tests/test_architecture.py` pass |
+| B-487 | market-recorder 1.3: the live MLB journal stamps on the same clock | DONE (stamp text keeps its ISO format, so no version bump was needed; spec delta real-time-streaming; test added) | after B-486; `tests/test_live_journal.py`, `tests/test_mlb_stream.py` and a new shared-clock test pass; spec delta for `real-time-streaming` |
+| B-488 | `market-recorder 2.1`: probe and research Polymarket websockets (market and sports channels), fixtures, message shapes, limits, REST book snapshot route | READY | `docs/sources/polymarket.md` and `docs/polymarket_ws_probe.json` hold the verified shapes; every UNVERIFIED line of design section 1 (Polymarket) is verified or marked unsupported with evidence |
+| B-489 | `market-recorder 2.2`: probe and research Kalshi websockets (`ticker`, `trade`, order book, allowlist, sequence fields) with the owner's key, on the owner's machine | OWNER | after B-484; every UNVERIFIED line of design section 1 (Kalshi) is verified or marked unsupported; no key value printed or saved |
+| B-490 | `market-recorder 3.1`: tests first for the market journal (group commit, stamp before queueing, torn tail, new connection id, replay) | READY | after B-486; `tests/test_market_journal.py` fails for the missing journal |
+| B-491 | `market-recorder 3.2`: `core/ws.py`, the journal writer and reader, the `websockets` dependency with `TOOLING.md` row and reference excerpt, architecture rule | READY | after B-483 and B-490; 3.1 passes, `uv lock` updated, `tests/test_architecture.py` passes |
+| B-492 | `market-recorder 4.1`: tests first for the recorder on an in-process fake server (reconnect, silence, gap, quarantine, full queue, Ctrl-C, allowlist, no secret, no order route) | READY | after B-491; `tests/test_market_recorder.py` fails for the missing recorder |
+| B-493 | `market-recorder 4.2`: Polymarket recorder (market and sports channels, subscription planner, `PING`, REST snapshot after a reconnect) | READY | after B-488 and B-492; the Polymarket tests of 4.1 pass |
+| B-494 | `market-recorder 4.3`: Kalshi recorder (signed handshake, `ticker`, `trade`, order book as the key allows, sequence resync) | OWNER | after B-489 and B-493; the Kalshi tests of 4.1 pass |
+| B-495 | `market-recorder 5.1`: tests first for typed tables from the journal (schemas from probes, `_extras`, unique key, rebuild equality, DuckDB sees rows mid-run) | READY | after B-488; `tests/test_market_normalize.py` fails for the right reason |
+| B-496 | `market-recorder 5.2`: normalizers, registered datasets, segment writer, views, generated docs, round-trip coverage | READY | after B-493 and B-495; tests, `docs generate --check` and `openspec validate --specs` pass |
+| B-497 | `market-recorder 6.1`: test and doc for joining a replayed game journal and market journal by time (DuckDB `ASOF JOIN`), clock check logged | READY | after B-487 and B-496; `tests/test_market_time_join.py` passes (request R4) |
+| B-498 | `market-recorder 7.1`: `baseballpy record markets` and `record replay`, audit records, `doctor` lines, CLI docs | READY | after B-496; `CliRunner` tests and the docs check pass |
+| B-499 | `market-recorder 7.2`: one-hour plumbing run on real markets in the offseason (Polymarket, plus Kalshi with the key) and a replay of its journal | LONG (owner approves the run; run in the background) | after B-498; typed tables produced, replay gives the same rows, rates and sizes in design (request R1) |
+| B-500 | `market-recorder 7.3`: spring-training and Opening Day 2027 recording on the owner machine; measure delays on the shared clock | OWNER / EXTERNAL (needs games, February to March 2027) | after B-499; measured delays in design and in mlbpy `docs/data/LIVE_FEEDS.md` |
+| B-501 | `market-recorder 8.1`: merge the spec and deltas, accept the ADRs, final docs, gates, archive | DONE-WHEN-LAST | after B-500 or the owner defers 7.3; `openspec validate --specs` passes; change archived |
+
+## AK. Market history follow-ups (`market-history-followups`, requests R2, R3, R5, R6, R7 of mlbpy)
+
+Small checks and fixes on the batch Kalshi and Polymarket sources. Measured evidence so far is in the change's
+`design.md`. The old `market-sources` rows stay DEFERRED (section AC).
+
+| ID | Task | Status | Done when |
+|---|---|---|---|
+| B-502 | market-history-followups 1.1: R2 answer on Polymarket price fidelity | DONE (2026-11-17, by hand) | the measured answer is in `docs/sources/polymarket.md` and design section 1 |
+| B-503 | `market-history-followups 1.2`: `scripts/probe_polymarket_fidelity.py` and `docs/polymarket_probe.json` | READY | the script runs on lake tokens (new, old, thin, busy) and the JSON confirms or corrects design section 1; the hand figures in the source doc point to the JSON |
+| B-504 | `market-history-followups 1.3`: tests first, then the opt-in dataset `polymarket.prices_fine` (ADR 149) | READY | after B-503; its tests, `docs generate --check` and `openspec validate --specs` pass; the hourly `prices` output is byte-identical |
+| B-505 | `market-history-followups 1.4`: size estimate, owner approval, real download of minute prices for 2025 and 2026 MLB game markets | OWNER (approve the size) | after B-504; dataset stored, `verify-roundtrip` clean, numbers in design and the source doc |
+| B-506 | `market-history-followups 2.1`: owner decision on Polymarket trades with wallet addresses (ADR 148; recommendation: not now) | OWNER | ADR 148 says Accepted with the choice; if ingest is chosen, new tasks are added before any code |
+| B-507 | `market-history-followups 3.1`: `scripts/check_kalshi_candle_volume.py` with a test: `volume` and `volume_fp` (and open interest) never both set unequal, never both empty | READY | script exits 0 on the lake, result in `docs/sources/kalshi.md`, fixture test passes |
+| B-508 | `market-history-followups 3.2`: one coalesced volume column in the `kalshi_candlesticks` view, stored columns unchanged | READY | after B-507; a DuckDB test shows the view column equals `COALESCE` for every row; `docs generate --check` passes; ADR if a registry field is added |
+| B-509 | `market-history-followups 4.1`: inventory the `TODO` descriptions of the Kalshi and Polymarket docs by dataset with the provider page that defines each | READY | the inventory with sources, and the list of columns no provider page defines, is in design |
+| B-510 | `market-history-followups 4.2`: fill `docs/columns/kalshi.json` and `polymarket.json` through the builder, regenerate, raise the coverage baseline | READY | after B-509; no `TODO` cell is left without an entry in the "no provider description" table; `docs coverage` passes |
+| B-511 | `market-history-followups 5.1`: sweep Kalshi series (all categories), the historical-markets route before 2025-04-16 and an event title search for older MLB game series | READY | `docs/kalshi_series_probe.json` and the answer in `docs/sources/kalshi.md` (preliminary: no older game series in the Sports list, design section 5) |
+| B-512 | `market-history-followups 6.1`: merge deltas, final ADRs 148 and 149, docs, gates, archive | DONE-WHEN-LAST | after the rest, or the owner defers R3; `openspec validate --specs` passes; change archived |

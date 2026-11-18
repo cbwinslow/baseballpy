@@ -119,3 +119,4 @@ store (B-424), the contract for deferred sources (B-433), prebuilt snapshots (B-
 Statcast and Retrosheet.
 - 2026-11-11: `final-product-definition` (B-442 to B-444, ADR 107): the constitution defines the final product per source; Road to v1 written; a test keeps the table in step with the registry.
 - 2026-11-11: `sample-compare` (B-446 to B-448, ADR 108): `baseballpy verify-sample` downloads a sample into a scratch home and compares it with the lake; Lahman, Chadwick and MLB team data match exactly, a 3-game MLB sample matches in 40 of 41 chunks (differences are provider changes).
+- 2026-11-17: `market-recorder` (B-483 to B-501, ADR 145 to 147) and `market-history-followups` (B-502 to B-512, ADR 148 and 149) planned from the mlbpy requests R1 to R7: market websocket recorder on one clock with the live MLB journal, before spring training 2027; Polymarket minute prices measured available; plan only, nothing built.

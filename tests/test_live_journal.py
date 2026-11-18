@@ -250,3 +250,33 @@ async def test_the_journal_folder_is_ignored_by_the_layout_audit(
     lake = LakeConfig(home=tmp_path)
     assert lake.live_journal_path("mlb_api", 8).is_file()
     assert audit_layout(lake, ("mlb_api",)) == []
+
+
+@respx.mock
+@pytest.mark.asyncio
+async def test_the_journal_stamp_comes_from_the_shared_arrival_clock(
+    tmp_path: Path, http: HttpClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Task market-recorder 1.3: `fetched_at` is the shared clock's microsecond stamp (ADR 147)."""
+    from baseballpy.core import clock as clock_mod
+    from baseballpy.sources.mlb_api.live import journal as journal_mod
+
+    class Fixed:
+        def __init__(self) -> None:
+            self.calls = 0
+
+        def now_us(self) -> int:
+            self.calls += 1
+            return 1_700_000_000_000_000 + self.calls
+
+    fixed = Fixed()
+    monkeypatch.setattr(journal_mod, "get_clock", lambda: fixed)
+    _game(1)
+    streamer = _streamer(tmp_path, http)
+    [e async for e in streamer.stream_live_events(1)]
+    records = LiveJournal(LakeConfig(home=tmp_path), 1).records()
+    assert records and fixed.calls >= len(records)
+    stamps = [r.fetched_at for r in records]
+    assert all(s.startswith("2023-11-14T22:13:20.0000") and s.endswith("+00:00") for s in stamps)
+    assert stamps == sorted(stamps) and len(set(stamps)) == len(stamps)
+    assert clock_mod.us_to_iso(1_700_000_000_000_001) == stamps[0]

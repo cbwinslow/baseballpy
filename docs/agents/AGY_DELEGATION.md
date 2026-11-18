@@ -44,3 +44,21 @@ Keep with Claude: root-cause analysis; anything needing live probes or judgement
 - `agy` sends the prompt and any files it reads to Google's service: never put secrets, tokens or the contents of `.env` files in a brief.
 - Its edits are real: run it only from the repository root on a clean or known tree so the diff is attributable; do not run two delegations at once on overlapping files.
 - Treat its output as untrusted until reviewed; it does not know the owner rules beyond the prefixed contract.
+
+## Which agy model for which job (owner rule, 2026-11-17)
+
+Use the other agent without being asked, whenever the job fits. Keep it simple: one wrapper, one flag.
+
+| Job | Model and mode | Notes |
+|---|---|---|
+| Bulk code, tests, mechanical edits from a precise brief | `gemini-3.8-flash-medium` (default), emit mode | cheap and fast |
+| Second opinion, review of a diff, devil's advocate, "grill me", debugging a stuck failure, research summary | `--model gemini-4-hydrogen-high --effort high --mode plan` | read-only; ask for concrete findings with file and line |
+| Hardest design question or a tie between two designs | `--model gemini-4-hydrogen-xhigh --mode plan` | rare; costs more |
+
+Rules of good practice (the same ones the AI community uses for multi-agent work):
+1. **Claude stays the orchestrator.** It owns the plan, the files and the final decision. The other agent advises or drafts; it never has the last word and never commits.
+2. **Small, written, self-contained briefs** with the goal, the allowed files, the facts, the acceptance test. No secrets in a brief (agy sends it to Google).
+3. **Independent opinions beat agreement.** For a real decision, ask the other agent without showing Claude's answer first, then compare. Treat disagreement as a prompt to check the facts, not to vote.
+4. **Verify, never trust.** Every claim or diff is checked with the gates or a live probe before it is used. Two failed delegations of one task: Claude writes it.
+5. **One writer per file.** Two agents never edit the same files at once; reviewers run read-only.
+6. **Use it for review on every non-trivial slice** (before commit) and for research before any workaround. Skip it for one-line edits.

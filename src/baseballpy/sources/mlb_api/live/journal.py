@@ -19,10 +19,10 @@ import re
 from collections.abc import Mapping
 from contextlib import suppress
 from dataclasses import dataclass
-from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import urlencode
 
+from baseballpy.core.clock import get_clock, us_to_iso
 from baseballpy.core.config import LakeConfig
 from baseballpy.core.http import HttpClient, HttpResult, HttpStatusError
 from baseballpy.core.responselog import Response, encode_record, read_journal
@@ -101,11 +101,23 @@ class LiveJournal:
         return list(self._records)
 
     def append(
-        self, url: str, status: int, body: bytes, etag: str | None, *, error: bool = False
+        self,
+        url: str,
+        status: int,
+        body: bytes,
+        etag: str | None,
+        *,
+        error: bool = False,
+        arrived_us: int | None = None,
     ) -> int:
-        """Write one answer and flush it to disk; returns its sequence number."""
+        """Write one answer and flush it to disk; returns its sequence number.
+
+        ``arrived_us`` is the answer's arrival stamp from the shared arrival clock (ADR 147), taken by the
+        caller as soon as the answer came back; without it the stamp is taken now. The stored ``fetched_at``
+        text is the same ISO format as before (microseconds, UTC), so older journals read unchanged.
+        """
         seq = self._next
-        fetched_at = datetime.now(UTC).isoformat()
+        fetched_at = us_to_iso(get_clock().now_us() if arrived_us is None else arrived_us)
         stored_etag = ERROR_MARK if error else (etag or "")
         record = encode_record(
             f"{seq:010d}", [Response(url, body, fetched_at, status, stored_etag)]
@@ -164,11 +176,23 @@ class JournalingHttp:
             )
         except HttpStatusError as exc:
             await asyncio.to_thread(
-                journal.append, full_url(url, params), exc.status, b"", None, error=True
+                journal.append,
+                full_url(url, params),
+                exc.status,
+                b"",
+                None,
+                error=True,
+                arrived_us=get_clock().now_us(),
             )
             raise
+        arrived_us = get_clock().now_us()
         await asyncio.to_thread(
-            journal.append, full_url(url, params), result.status, result.content, result.etag
+            journal.append,
+            full_url(url, params),
+            result.status,
+            result.content,
+            result.etag,
+            arrived_us=arrived_us,
         )
         return result
 

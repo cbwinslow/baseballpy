@@ -1289,3 +1289,38 @@ Baseball data is frequently downloaded across multiple sessions (e.g. fetching 2
 
 
 
+## ADR 145: The Market Recorder Is Its Own Command With Its Own Journal On The Shared Record Container
+- **Status:** Proposed (2026-11-17; change `market-recorder`, task 0.1; the owner confirms before any code). Follows ADR 54, 95, 137 and 138.
+- **Context:** the owner wants calibrated MLB win probabilities compared with Kalshi and Polymarket prices, and later real-time paper trading. Real delays between the MLB feed, the markets and our polling can only be measured by stamping every message on arrival (a historical study gave only a relative lag). `baseballpy live` follows MLB games; nothing records the market websockets. A busy market can send hundreds of messages per second, far more than the few answers per second of an MLB game.
+- **Decision:** `baseballpy record markets` is a separate process from `baseballpy live`. Each websocket connection has one journal, `raw/<source>/_market_ws/<UTC date>/<connection_id>.journal.zst`, built on the container of `core/responselog.py` (crc32 header, zstd frames, torn tail cut on start) with a new record kind: arrival stamp (us), connection id, connection sequence number, direction, channel and the raw payload. The arrival stamp is taken before the message is queued. Frames are flushed by group commit (100 ms or 256 messages) instead of one `fsync` per record; the loss window after a hard crash is that interval and is documented. Typed tables are rebuilt from the journal by pure normalizers and written as committed segments; a message that fails to parse goes to quarantine and stays in the journal. The recorder is read-only: only subscription messages and heartbeats are ever sent.
+- **Consequences:** a market problem never stops game capture and the reverse; replays are exact; the typed tables can be regenerated after a schema fix; disk use is the size of the raw messages (measured in task 7.2).
+- **Alternatives rejected:** one process for games and markets (shared failures, different rates); reusing the HTTP answer record unchanged (url, status and etag mean nothing for a message); one journal for all sockets (a torn write holds back every feed; replay must demultiplex); `fsync` per message (hundreds per second on a busy night); a message broker (same reasoning as `live-mlb-capture` design section 4).
+
+## ADR 146: Websockets Use The `websockets` Library, Imported Only In `core/ws.py`
+- **Status:** Proposed (2026-11-17; change `market-recorder`, tasks 0.1 and 3.2). A new runtime dependency needs this ADR, a `docs/agents/TOOLING.md` row and `docs/references/websockets.txt` before code.
+- **Context:** Kalshi needs custom handshake headers (signed); Polymarket needs a text `PING` every 10 seconds; both need reconnects and bounded buffering. The repository bans `requests`, `aiohttp` and `urllib` and routes HTTP through `core/http.py`.
+- **Decision:** use `websockets` (pure Python, asyncio, `additional_headers`, protocol ping and pong, wide use), wrapped in `core/ws.py`, the only module allowed to import it (a rule added to `tests/test_architecture.py`, like `httpx`). Reconnect policy uses `tenacity` (already a dependency), not hand-written sleep loops.
+- **Consequences:** one place to change if the library is swapped; tests run against an in-process `websockets.serve` server with no external network.
+- **Alternatives rejected:** `aiohttp` (banned, a second HTTP stack); `httpx-ws` (young, an extra layer over httpx); `picows` (faster, C extension, wheel support on Windows unverified; speed is not the limit at these rates); a hand-written client over `asyncio` streams (reimplements framing and masking).
+
+## ADR 147: One Arrival Clock For Games And Markets, Checked Against Network Time At Start
+- **Status:** Proposed (2026-11-17; change `market-recorder`, task 0.1; request R4 of the `mlbpy` project). Follows ADR 138.
+- **Context:** to join live MLB events and market messages by time, both must be stamped on arrival by the same clock, and the machine clock must be known to be close to true time. The wall clock can jump (Windows time sync); `fetched-at` in the MLB journal may not have the same resolution or source.
+- **Decision:** `core/clock.py` provides `ArrivalClock.now_us()` (UTC microseconds, `anchor_wall + (perf_counter_ns - anchor_mono)`, non-decreasing) behind a `ClockSource` Protocol so tests use a fake. At the start of a recording run one SNTP request (48-byte UDP packet, stdlib `socket`) to several servers gives a median offset, logged as the audit record `clock_check` and kept in the journal header; warning above 100 ms, refusal above 250 ms unless the check is switched off; re-checked hourly. The offset is recorded, never applied, so stamps are the machine's clock and replays are identical. The live MLB journal moves to the same clock if its stamp is not already microsecond arrival time (record version bump, old journals stay readable). Provider timestamps are stored as written beside our stamp.
+- **Consequences:** delays are arrival minus provider time and are only trusted when the check passed; no new dependency.
+- **Alternatives rejected:** `ntplib` (a package for one packet); the HTTP `Date` header (one-second resolution); applying the offset to stamps (replays would depend on the check); trusting the wall clock without a check (silent errors of seconds are common on laptops).
+
+## ADR 148: Polymarket Trades With Wallet Addresses (OPEN QUESTION, Owner Decision Pending)
+- **Status:** Open (2026-11-17; change `market-history-followups`, task 2.1; request R3). Nothing is ingested until this is Accepted.
+- **Context:** the Polymarket v2 trades route returns trader wallet addresses and profile names, which are personal data. Hourly prices (and, with ADR 149, minute prices) may be enough until a model beats the closing price. The project may later become private or commercial, so provenance and privacy handling must be clean.
+- **Options:** (a) do not ingest; (b) ingest trades without personal fields (price, size, side, time, market); (c) ingest with wallet addresses pseudonymized by a keyed hash whose secret is kept outside the lake (a plain hash of a public address can be reversed by hashing public addresses, so it is not anonymous).
+- **Recommendation:** (a) for now; revisit when a model needs trade-level data.
+- **Consequences if (a):** `market-sources` task 2.5 stays deferred and `docs/sources/polymarket.md` says why.
+
+## ADR 149: Finer Polymarket Prices Are A Separate Opt-In Dataset, Not A Changed `prices`
+- **Status:** Proposed (2026-11-17; change `market-history-followups`, tasks 1.3 and 1.4; request R2). Amends ADR 77 (hourly prices). Follows the measurement in that change's design section 1.
+- **Context:** `prices-history` accepts a `fidelity` down to 1 minute for closed markets (measured 2026-11-17 on a 2026 and a 2025 token; a 14-day window works, a 16-day window is refused). The lake holds hourly data by our choice.
+- **Decision:** add the opt-in dataset `polymarket.prices_fine` (key `(token_id, t)`, a `fidelity` column), game moneyline markets only, windows of at most 14 days, sized by the dry-run estimate and approved by the owner before the real download. The hourly `prices` dataset, its raw files and its output stay byte-identical.
+- **Consequences:** minute-level prices for 2025 and 2026 games become available for lag and calibration studies without waiting for the recorder; about 1,440 rows per token-day.
+- **Alternatives rejected:** changing `fidelity` of `prices` (rebuilds every user's table and breaks reproducibility, AGENTS.md section 15); one table with mixed fidelities in the same key (ambiguous rows).
+

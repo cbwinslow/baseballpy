@@ -405,6 +405,35 @@ POLYMARKET_CLOB_HOST = "clob.polymarket.com"
 POLYMARKET_DATA_HOST = "data-api.polymarket.com"
 
 
+class ClockConfig(EnvSettings):
+    """Arrival-clock start-up check settings (``BASEBALLPY_CLOCK_*``; ADR 147)."""
+
+    model_config = SettingsConfigDict(
+        extra="ignore", env_prefix="BASEBALLPY_CLOCK_", env_file_encoding="utf-8"
+    )
+
+    #: SNTP servers; the median offset of the ones that answer is used
+    servers: tuple[str, ...] = Field(
+        default=("time.cloudflare.com", "time.google.com", "pool.ntp.org"), min_length=1
+    )
+    #: offset above this (ms) is a warning
+    warn_ms: float = Field(default=100.0, ge=0.0, allow_inf_nan=False)
+    #: offset above this (ms) refuses to start a recording
+    refuse_ms: float = Field(default=250.0, ge=0.0, allow_inf_nan=False)
+    #: seconds to wait for one server
+    timeout_s: float = Field(default=2.0, gt=0.0, allow_inf_nan=False)
+    #: seconds between re-checks during a run
+    recheck_interval_s: float = Field(default=3600.0, gt=0.0, allow_inf_nan=False)
+    #: a change of the offset above this (ms) between two checks is logged
+    drift_warn_ms: float = Field(default=50.0, ge=0.0, allow_inf_nan=False)
+
+    @model_validator(mode="after")
+    def _warn_below_refuse(self) -> "ClockConfig":
+        if self.warn_ms > self.refuse_ms:
+            raise ValueError("warn_ms must not be above refuse_ms")
+        return self
+
+
 class KalshiAuthConfig(EnvSettings):
     """Kalshi request-signing credentials, from the user's own environment (never logged or stored).
 

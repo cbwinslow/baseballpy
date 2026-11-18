@@ -22,6 +22,10 @@ This board coordinates parallel and multi-session AI agents (Claude Code, Gemini
 
 ## Recent Completed Handoffs
 
+- **2026-11-18 05:11 UTC [blain]:**
+  - **Tasks:** `B-485`.
+  - **Summary:** market-recorder 1.1-1.3: arrival clock, SNTP check, live journal on the shared clock
+
 - **2026-11-16 04:28 UTC [blain]:**
   - **Tasks:** `B-478`.
   - **Summary:** easy-downloads: plan options and newest-first order, minors plans, Python download/update/backfill (ADR 144)
