@@ -65,8 +65,8 @@ def write_files(response: str, allow: list[str], root: Path) -> tuple[list[str],
 
 
 def main() -> int:
-    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[union-attr]
     """Run the delegated task and print the outcome."""
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[union-attr]
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("task", type=Path, help="markdown brief for the agent")
     parser.add_argument("--mode", default="emit", choices=["emit", "edit", "plan"])
