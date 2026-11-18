@@ -41,6 +41,32 @@
 - **What varies between runs:** open markets and the latest prices, by download date.
 - **Proof:** deferred source (owner 2026-11-11, backlog B-433); its download test and lake contract are open there.
 
+## Websockets (probed 2026-11-18, task market-recorder 2.1)
+
+Evidence: `docs/polymarket_ws_probe.json`, `scripts/probe_polymarket_ws.py` and `scripts/probe_polymarket_ws_limits.py`;
+real messages in `tests/fixtures/market_ws/`.
+
+- **Market channel** `wss://ws-subscriptions-clob.polymarket.com/ws/market`: no key. Send one text frame
+  `{"assets_ids": ["<token id>", ...], "type": "market"}`. Frames are JSON text; the first frame is a JSON **list** of `book`
+  snapshots, later frames are single objects (or lists).
+  - `book`: `market`, `asset_id`, `timestamp`, `hash`, `bids`, `asks` (price and size as text).
+  - `price_change`: `market`, `price_changes` (list of `asset_id`, `price`, `size`, `side`, `hash`, `best_bid`, `best_ask`).
+  - `last_trade_price`: `market`, `asset_id`, `price`, `size`, `side`, `fee_rate_bps`, `timestamp`, `transaction_hash`.
+  - Provider `timestamp` is epoch **milliseconds** as text (13 digits). There is **no sequence number**; `hash` is a content
+    hash, so a gap cannot be proven from it. A gap is handled by a reconnect plus a fresh `book` snapshot (and the REST snapshot).
+  - Rate seen: 6 of the busiest markets gave 100 messages per second (about 64 KB per second, 3.8 MB a minute); `price_change`
+    is 98 percent of the messages.
+  - Keepalive: send the text `PING`; the server answers the text `PONG` (not JSON). Tested on an idle market.
+  - Limits: one socket took 500 asset ids without a refusal (800 were available, 1,000 not tested); subscribing later with
+    `{"assets_ids": [...], "operation": "subscribe"}` on the same socket works (the new books arrived).
+- **Sports channel** `wss://sports-api.polymarket.com/ws`: no key and **no subscribe message**; it pushes one JSON object per live
+  game at connect and again when it changes: `gameId`, `sportradarGameId` (sometimes), `leagueAbbreviation`, `homeTeam`,
+  `awayTeam`, `status`, `score` (text), `elapsed` (sometimes), `period`, `live`, `ended`. No provider timestamp, so the arrival
+  stamp is the only time. MLB games were not live on the probe day (offseason): tennis, NBA and college basketball were.
+- **REST book snapshot** `GET https://clob.polymarket.com/book?token_id=<id>` gives HTTP 200 with `asks`, `bids`, `asset_id`,
+  `hash`, `last_trade_price`, `market`, `min_order_size`, `neg_risk`, `tick_size`, `timestamp`: the resync source after a reconnect.
+- Not verified: behaviour after hours of connection, the exact reason a server closes a socket, MLB game messages (February 2027).
+
 ## Dataset reference (generated)
 
 <!-- BEGIN GENERATED:polymarket.description_sources -->

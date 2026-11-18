@@ -83,3 +83,7 @@ prof.out
 
 # worktrees of delegated agents (never committed)
 .claude/worktrees/
+
+# private key files (a leading dot is not matched by kalshi*.txt)
+.kalshi*
+*kalshi*key*

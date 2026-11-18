@@ -170,3 +170,8 @@ journal first because everything else sits on them.
   write thread (after thread scheduling). It now comes from `get_clock().now_us()` taken when the answer returns, in the same
   ISO format, so no record-format version bump was needed and old journals read unchanged. Limit: the stamp is taken after
   `HttpClient.get` returns (retries included); a stamp inside the client would be earlier by the decode time only.
+- Slice 2.1 (2026-11-18): Polymarket probed live. Verified: no key; subscribe frame; `book`, `price_change`, `last_trade_price` shapes;
+  provider timestamp in milliseconds; no sequence number (content `hash` only); `PING` answered by `PONG`; 500 asset ids on one socket
+  accepted; later `subscribe` operation works; sports channel needs no subscribe and has no timestamp; 100 messages per second for
+  six busy markets (about 3.8 MB a minute, so a busy day of many markets needs the group commit and compression of section 3).
+  Details in `docs/sources/polymarket.md` and `docs/polymarket_ws_probe.json`.

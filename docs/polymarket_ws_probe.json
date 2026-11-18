@@ -1,0 +1,107 @@
+{
+  "probed_utc": "2026-11-18T05:17:16Z",
+  "market_channel": {
+    "url": "wss://ws-subscriptions-clob.polymarket.com/ws/market",
+    "subscribe_message": {
+      "assets_ids": [
+        "<token id>",
+        "..."
+      ],
+      "type": "market"
+    },
+    "tokens_subscribed": 6,
+    "seconds": 59.5,
+    "messages": 5981,
+    "messages_per_second": 100.5,
+    "bytes": 3822398,
+    "event_types": {
+      "book": 62,
+      "price_change": 5896,
+      "last_trade_price": 28
+    },
+    "example_keys": {
+      "book": [
+        "asks",
+        "asset_id",
+        "bids",
+        "event_type",
+        "hash",
+        "last_trade_price",
+        "market",
+        "tick_size",
+        "timestamp"
+      ],
+      "price_change": [
+        "event_type",
+        "market",
+        "price_changes",
+        "timestamp"
+      ],
+      "last_trade_price": [
+        "asset_id",
+        "event_type",
+        "fee_rate_bps",
+        "market",
+        "price",
+        "side",
+        "size",
+        "timestamp",
+        "transaction_hash"
+      ]
+    },
+    "frame_is_json_list": true,
+    "non_json_texts": [],
+    "provider_timestamp_unit_digits": [
+      13
+    ],
+    "quiet_market": {
+      "seconds": 25,
+      "messages": 3,
+      "event_types": {},
+      "non_json_texts": [
+        "PONG"
+      ]
+    }
+  },
+  "sports_channel": {
+    "url": "wss://sports-api.polymarket.com/ws",
+    "subscribe_message": null,
+    "seconds": 45,
+    "messages": 11,
+    "keys": [
+      "awayTeam",
+      "elapsed",
+      "ended",
+      "gameId",
+      "homeTeam",
+      "leagueAbbreviation",
+      "live",
+      "period",
+      "score",
+      "sportradarGameId",
+      "status"
+    ],
+    "leagues": [
+      "cbb",
+      "challenger",
+      "nba"
+    ],
+    "has_provider_timestamp": false
+  },
+  "rest_book_snapshot": {
+    "url": "https://clob.polymarket.com/book?token_id=<token id>",
+    "status": 200,
+    "keys": [
+      "asks",
+      "asset_id",
+      "bids",
+      "hash",
+      "last_trade_price",
+      "market",
+      "min_order_size",
+      "neg_risk",
+      "tick_size",
+      "timestamp"
+    ]
+  }
+}

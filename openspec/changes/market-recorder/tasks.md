@@ -21,7 +21,7 @@ Target: slices 1 to 7.2 done before February 2027 (spring training).
   read); the stamp is taken when the answer arrives. Spec delta for `real-time-streaming`.
   Done when `tests/test_live_journal.py` and `tests/test_mlb_stream.py` pass and a new test shows the stamp comes from
   the shared clock.
-- [ ] 2.1 Probe and research Polymarket: capture a few minutes of the market channel and the sports channel (public, no
+- [x] 2.1 Probe and research Polymarket: capture a few minutes of the market channel and the sports channel (public, no
   key), save sanitized fixtures under `tests/fixtures/market_ws/`; read the vendor reference and open-source clients;
   write the message shapes, timestamp fields, hash or sequence fields, subscription limits and the REST book
   snapshot route into `docs/sources/polymarket.md` and the evidence log of `design.md`; add `docs/polymarket_ws_probe.json`.
