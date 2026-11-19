@@ -22,6 +22,10 @@ This board coordinates parallel and multi-session AI agents (Claude Code, Gemini
 
 ## Recent Completed Handoffs
 
+- **2026-11-19 02:52 UTC [blain]:**
+  - **Tasks:** `B-494`.
+  - **Summary:** market-recorder 4.3 Kalshi recorder, live smoke ok, no secret in outputs
+
 - **2026-11-19 02:18 UTC [blain]:**
   - **Tasks:** `B-493`.
   - **Summary:** market-recorder 4.2 Polymarket recorder, live smoke ok

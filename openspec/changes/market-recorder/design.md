@@ -204,3 +204,9 @@ journal first because everything else sits on them.
   env-file values and PEM markers found nothing). Verified: signed handshake accepted; `ticker`, `trade`, `orderbook_delta` all open to this key; `seq` per `sid`
   on trade and order book (none on ticker); provider times `ts_ms` and `sending_ts_ms`; `list_subscriptions` works. Order-book traffic is heavy (771 delta frames in
   45 s on two markets), so the recorder keeps order-book subscriptions to the markets of today's games. Details in `docs/sources/kalshi.md`.
+- Slice 4.3 (2026-11-18): `sources/kalshi/ws.py` (three sockets per ticker shard: ticker, trade, order book, so each has one `sid` and one `seq` space;
+  the signer is called again on every connect; a fail-closed allowlist of the four read-only commands and three channels; `select_tickers` and
+  `fetch_open_markets`) written by Gemini 4 Hydrogen, reviewed read-only by Gemini 4 Hydrogen (no high findings; fixed: `update_subscription` needs `sids`
+  and a known action, ids must be positive, padded tickers are refused, no tickers gives no sockets). **Live smoke with the owner key (real Kalshi, 45 s, 6 busy
+  markets):** 108 ticker, 7 trade and 1,712 order-book frames, 0 gaps, 0 quarantined, nothing sent but 3 subscribe frames, and a byte search of every output
+  file for the env-file values and PEM markers found nothing. The key's scope (read-only or not) was not checked.

@@ -46,7 +46,7 @@ Target: slices 1 to 7.2 done before February 2027 (spring training).
   module imports an order route). Done when the tests fail for the missing recorder.
 - [x] 4.2 Polymarket recorder: market channel and sports channel, subscription planner from the lake catalog plus a REST
   refresh, `PING` loop, REST book snapshot after a reconnect. Done when the Polymarket part of 4.1 passes.
-- [ ] 4.3 Kalshi recorder: signed handshake from `signing.py`, `ticker`, `trade` and order-book channels as the key
+- [x] 4.3 Kalshi recorder: signed handshake from `signing.py`, `ticker`, `trade` and order-book channels as the key
   allows, sequence-gap resync. Done when the Kalshi part of 4.1 passes (after 2.2).
 - [ ] 5.1 Tests first: `tests/test_market_normalize.py` (schemas from the probes, `_extras` keeps unknown fields,
   quarantine on bad cells, key `(connection_id, conn_seq)` unique, a rebuild from the journal gives identical rows,
