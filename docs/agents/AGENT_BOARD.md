@@ -18,16 +18,13 @@ This board coordinates parallel and multi-session AI agents (Claude Code, Gemini
 
 ## Active Checkouts (Locked — Do Not Disturb)
 
-- **Task:** B-498
-  - **Agent:** blain
-  - **Claimed At:** 2026-11-19 03:53 UTC
-  - **Locked Areas:**
-    - `(none specified)`
-  - **Status:** In progress
-
 ---
 
 ## Recent Completed Handoffs
+
+- **2026-11-19 04:25 UTC [blain]:**
+  - **Tasks:** `B-498`.
+  - **Summary:** record markets and record replay CLI, doctor masking; gates green
 
 - **2026-11-19 02:52 UTC [blain]:**
   - **Tasks:** `B-494`.
