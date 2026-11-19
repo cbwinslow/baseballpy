@@ -1,0 +1,134 @@
+# websockets: documentation excerpt
+
+- Source: the installed package `websockets` 17.4 (`inspect.getdoc` of `websockets.asyncio.client.connect`; project docs https://websockets.readthedocs.io/).
+- Fetched: 2026-11-18; excerpt only, not the manual. Upstream licence (BSD-3-Clause) applies.
+
+<!-- topic: client connect and reconnect -->
+Connect to the WebSocket server at ``uri``.
+
+:func:`connect` should be treated as an asynchronous context manager
+yielding a :class:`ClientConnection`, which can then receive and send
+messages::
+
+    from websockets.asyncio.client import connect
+
+    async with connect(...) as websocket:
+        ...
+
+The connection is closed automatically when exiting the context.
+
+:func:`connect` can also be treated as an infinite asynchronous iterator
+to reconnect automatically on errors::
+
+    async for websocket in connect(...):
+        try:
+            ...
+        except websockets.exceptions.ConnectionClosed:
+            continue
+
+If the connection fails with a transient error, it is retried with
+exponential backoff. If it fails with a fatal error, the exception is
+raised, breaking out of the loop.
+
+The connection is closed automatically after each iteration of the loop.
+
+:func:`connect` can be awaited directly::
+
+    websocket = await connect(...)
+
+In that case, you're responsible for closing the connection with
+:meth:`ClientConnection.close` when no longer needed.
+
+Args:
+    uri: URI of the WebSocket server.
+    origin: Value of the ``Origin`` header, for servers that require it.
+    extensions: List of supported extensions, in order in which they
+        should be negotiated and run.
+    subprotocols: List of supported subprotocols, in order of decreasing
+        preference.
+    compression: The "permessage-deflate" extension is enabled by default.
+        Set ``compression`` to :obj:`None` to disable it. See the
+        :doc:`compression guide <../../topics/compression>` for details.
+    additional_headers: Arbitrary HTTP headers to add to the handshake
+        request.
+    user_agent_header: Value of  the ``User-Agent`` request header.
+        It defaults to ``"Python/x.y.z websockets/X.Y"``.
+        Setting it to :obj:`None` removes the header.
+    proxy: If a proxy is configured, it is used by default. Set ``proxy``
+        to :obj:`None` to disable the proxy or to the address of a proxy
+        to override the system configuration. See the :doc:`proxy docs
+        <../../topics/proxies>` for details.
+    process_exception: When reconnecting automatically, tell whether an
+        error is transient or fatal. The default behavior is defined by
+        :func:`~websockets.client.process_exception`. Refer to its
+        documentation for details.
+    open_timeout: Timeout for opening the connection in seconds.
+        :obj:`None` disables the timeout.
+    ping_interval: Interval between keepalive pings in seconds.
+        :obj:`None` disables keepalive.
+    ping_timeout: Timeout for keepalive pings in seconds.
+        :obj:`None` disables timeouts.
+    close_timeout: Timeout for closing the connection in seconds.
+        :obj:`None` disables the timeout.
+    reconnect_delays: Delays in seconds between reconnection attempts.
+        Default is exponential backoff with 5s jitter, capped at 60s.
+    max_size: Maximum size of incoming messages in bytes.
+        :obj:`None` disables the limit. You may pass a ``(max_message_size,
+        max_fragment_size)`` tuple to set different limits for messages and
+        fragments when you expect long messages sent in short fragments.
+    max_queue: High-water mark of the buffer where frames are received.
+        It defaults to 16 frames. The low-water mark defaults to ``max_queue
+        // 4``. You may pass a ``(high, low)`` tuple to set the high-water
+        and low-water marks. If you want to disable flow control entirely,
+        you may set it to ``None``, although that's a bad idea.
+    write_limit: High-water mark of write buffer in bytes. It is passed to
+        :meth:`~asyncio.WriteTransport.set_write_buffer_limits`. It defaults
+        to 32 KiB. You may pass a ``(high, low)`` tuple to set the
+        high-water and low-water marks.
+    logger: Logger for this client.
+        It defaults to ``logging.getLogger("websockets.client")``.
+        See the :doc:`logging guide <../../topics/logging>` for details.
+    create_connection: Factory for the :class:`ClientConnection` managing
+        the connection. Set it to a wrapper or a subclass to customize
+        connection handling.
+
+Any other keyword arguments are passed to the event loop's
+:meth:`~asyncio.loop.create_connection` method.
+
+For example:
+
+* You can set ``sock`` to provide a preexisting TCP socket. You may call
+  :func:`socket.create_connection` (not to be confused with the event loop's
+  :meth:`~asyncio.loop.create_connection` method) to create a suitable
+  client socket and customize it.
+
+* You can set ``ssl`` to a :class:`~ssl.SSLContext` to enforce TLS settings.
+  When connecting to a ``wss://`` URI, if ``ssl`` isn't provided, a TLS
+  context is created with :func:`~ssl.create_default_context`.
+
+* You can set ``server_hostname`` to override the host name from ``uri`` in
+  the TLS handshake.
+
+* You can configure ``ssl_handshake_timeout`` and ``ssl_shutdown_timeout``.
+
+* You can set ``host`` and ``port`` to connect to a different host and port
+  from those found in ``uri``. This only changes the destination of the TCP
+  connection. The host name from ``uri`` is still used in the TLS handshake
+  for secure connections and in the ``Host`` header.
+
+When using a proxy:
+
+* Prefix keyword arguments with ``proxy_`` for configuring TLS between the
+  client and an HTTPS proxy: ``proxy_ssl``, ``proxy_server_hostname``,
+  ``proxy_ssl_handshake_timeout``, and ``proxy_ssl_shutdown_timeout``.
+* Use the standard keyword arguments for configuring TLS between the proxy
+  and the WebSocket server: ``ssl``, ``server_hostname``,
+  ``ssl_handshake_timeout``, and ``ssl_shutdown_timeout``.
+* Other keyword arguments are used only for connecting to the proxy.
+
+Raises:
+    InvalidURI: If ``uri`` isn't a valid WebSocket URI.
+    InvalidProxy: If ``proxy`` isn't a valid proxy.
+    OSError: If the TCP connection fails.
+    InvalidHandshake: If the opening handshake fails.
+    TimeoutError: If the opening handshake times out.

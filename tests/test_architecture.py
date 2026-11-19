@@ -33,8 +33,17 @@ def test_only_core_http_imports_httpx() -> None:
     assert offenders == []
 
 
+def test_only_core_ws_imports_websockets() -> None:
+    offenders = [
+        str(p.relative_to(SRC))
+        for p in _py_files()
+        if "websockets" in _imports(p) and p.name != "ws.py"
+    ]
+    assert offenders == []
+
+
 def test_sinks_do_not_import_network_libraries() -> None:
-    banned = {"httpx", "urllib", "requests", "aiohttp"}
+    banned = {"httpx", "urllib", "requests", "aiohttp", "websockets"}
     offenders = [str(p.name) for p in _py_files("sinks") if _imports(p) & banned]
     assert offenders == []
 

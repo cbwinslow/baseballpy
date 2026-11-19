@@ -4,7 +4,7 @@ Order: 0 (owner) first and in parallel with 1; then 1, 2.1, 3, 4.1, 4.2 (Polymar
 hour can run early), then 2.2 and 4.3 (Kalshi, after the key), 5, 6, 7, 8. Tests are written first in every slice.
 Target: slices 1 to 7.2 done before February 2027 (spring training).
 
-- [ ] 0.1 Owner confirms ADR 145 (shape and journal), 146 (`websockets`) and 147 (arrival clock, SNTP check).
+- [x] 0.1 Owner confirms ADR 145 (shape and journal), 146 (`websockets`) and 147 (arrival clock, SNTP check).
   Done when the three ADRs say "Accepted" with the date, or the owner's changes are written into them.
 - [ ] 0.2 Owner creates a read-only Kalshi API key, keeps the private key file outside the repo and sets
   `BASEBALLPY_KALSHI_KEY_ID` and `BASEBALLPY_KALSHI_PRIVATE_KEY_PATH`. Claude never sees the key.
@@ -30,12 +30,12 @@ Target: slices 1 to 7.2 done before February 2027 (spring training).
   owner's key (the probe runs on the owner's machine; no key value is printed or saved); the command allowlist
   for the read-only test; sequence fields; whether a read-only key gets order-book data.
   Done when every UNVERIFIED line of design section 1 for Kalshi is verified or marked unsupported with evidence.
-- [ ] 3.1 Tests first: `tests/test_market_journal.py` (group commit flushes at 100 ms or 256 messages; the arrival stamp
+- [x] 3.1 Tests first: `tests/test_market_journal.py` (group commit flushes at 100 ms or 256 messages; the arrival stamp
   is taken before queueing; a torn last record is cut with a warning and the next record follows whole; a restart
   never reuses a connection id; replay returns the same bytes and stamps; the journal folder is hidden from the layout
   audit and the raw converter; hypothesis on arbitrary payload bytes).
   Done when the tests fail for the missing journal.
-- [ ] 3.2 `core/ws.py` (the only importer of `websockets`; connect, heartbeat helpers, reconnect policy with tenacity),
+- [x] 3.2 `core/ws.py` (the only importer of `websockets`; connect, heartbeat helpers, reconnect policy with tenacity),
   the market journal writer and reader on the `core/responselog.py` container, the dependency with its `TOOLING.md`
   row and `docs/references/websockets.txt`, the architecture test rule for `websockets`. Done when 3.1 passes,
   `uv lock` is updated and `tests/test_architecture.py` passes.

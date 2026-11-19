@@ -175,3 +175,14 @@ journal first because everything else sits on them.
   accepted; later `subscribe` operation works; sports channel needs no subscribe and has no timestamp; 100 messages per second for
   six busy markets (about 3.8 MB a minute, so a busy day of many markets needs the group commit and compression of section 3).
   Details in `docs/sources/polymarket.md` and `docs/polymarket_ws_probe.json`.
+- Slice 3 (2026-11-18): `core/marketjournal.py` (writer, reader, `new_connection_id`) and `core/ws.py` written by Gemini 4 Hydrogen (tests first,
+  then code), then reviewed read-only by Gemini 4 Hydrogen. The review found and these were fixed: a failed write left a half frame in front of
+  later records (now the frames go back to the queue and the file is cut back); an `fsync` failure could write the same records twice (now
+  not queued again); stamp and sequence were taken under different locks (now one lock) and the disk write held that lock (now a second lock);
+  a quiet socket kept up to 255 records for ever (an append now also flushes a record older than 100 ms, and the recorder calls
+  `flush_if_due` on a timer); unbounded pending bytes (flush at 4 MiB); the frame size field is not covered by the crc (a size above 1 GiB
+  ends the replay instead of allocating it); a new journal file is created exclusively (`xb`). Known and accepted: `read_market_journal`
+  reads a file whole (fine for one connection's journal per day at about 4 MB a minute; a streaming reader is a task if a replay of a very busy
+  day needs it).
+- Reconnect policy: the `websockets` library's own exponential backoff with jitter (`async for socket in reconnecting_sockets(...)`), so no
+  hand-written retry loop; `core/ws.py` is the only importer (architecture test).

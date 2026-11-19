@@ -51,6 +51,7 @@ dependencies = [
   "click>=8.1.0",
   "pydantic-settings>=2.16.1",
   "cryptography>=42",
+  "websockets>=17.4",
 ]
 
 [project.optional-dependencies]

@@ -39,6 +39,8 @@ DATA_DIRNAME = ".baseballpy"
 MANIFEST_NAME = "_manifest.json"
 #: folder below ``raw/<source>/`` that holds the journals of live games (ADR 138); hidden by its underscore
 LIVE_DIRNAME = "_live"
+#: folder of the websocket market journals (hidden like ``_live``; ADR 145)
+MARKET_WS_DIRNAME = "_market_ws"
 LEGACY_MANIFEST_NAME = "manifest.json"
 
 
@@ -270,6 +272,15 @@ class LakeConfig(EnvSettings):
         The underscore folder is hidden from readers and the converter; never created here.
         """
         return self.raw_root / source / LIVE_DIRNAME / f"{game_pk}.journal.zst"
+
+    def market_journal_path(self, source: str, utc_date: str, connection_id: str) -> Path:
+        """``raw/<source>/_market_ws/<UTC date>/<connection_id>.journal.zst``: one websocket connection (ADR 145).
+
+        The underscore folder is hidden from readers and the converter; never created here.
+        """
+        return (
+            self.raw_root / source / MARKET_WS_DIRNAME / utc_date / f"{connection_id}.journal.zst"
+        )
 
     def processed_dir(
         self, source: str, dataset: str, season: int | None = None, *, create: bool = False
