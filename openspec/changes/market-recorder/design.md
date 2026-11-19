@@ -200,3 +200,7 @@ journal first because everything else sits on them.
   3,751 market messages and 49 sports messages, 9 frames sent (1 subscribe, 8 `PING`), 0 quarantined, stamps non-decreasing, journals 1.5 MB
   (market) and 11 KB (sports). Known limit: on a reconnect the snapshot requests run before reading resumes (fine at tens of tokens; revisit if a
   night with hundreds of tokens shows a dropped socket).
+- Slice 2.2 (2026-11-18): Kalshi probed with the owner's key (read-only commands, nothing secret printed or saved; a scan of the three new files for the
+  env-file values and PEM markers found nothing). Verified: signed handshake accepted; `ticker`, `trade`, `orderbook_delta` all open to this key; `seq` per `sid`
+  on trade and order book (none on ticker); provider times `ts_ms` and `sending_ts_ms`; `list_subscriptions` works. Order-book traffic is heavy (771 delta frames in
+  45 s on two markets), so the recorder keeps order-book subscriptions to the markets of today's games. Details in `docs/sources/kalshi.md`.

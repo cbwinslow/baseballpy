@@ -6,7 +6,7 @@ Target: slices 1 to 7.2 done before February 2027 (spring training).
 
 - [x] 0.1 Owner confirms ADR 145 (shape and journal), 146 (`websockets`) and 147 (arrival clock, SNTP check).
   Done when the three ADRs say "Accepted" with the date, or the owner's changes are written into them.
-- [ ] 0.2 Owner creates a read-only Kalshi API key, keeps the private key file outside the repo and sets
+- [x] 0.2 Owner creates a read-only Kalshi API key, keeps the private key file outside the repo and sets
   `BASEBALLPY_KALSHI_KEY_ID` and `BASEBALLPY_KALSHI_PRIVATE_KEY_PATH`. Claude never sees the key.
   Done when `baseballpy doctor` reports the Kalshi key as usable (no value printed).
 - [x] 1.1 Tests first: `tests/test_arrival_clock.py` (monotonic and non-decreasing with a fake source that jumps back;
@@ -26,7 +26,7 @@ Target: slices 1 to 7.2 done before February 2027 (spring training).
   write the message shapes, timestamp fields, hash or sequence fields, subscription limits and the REST book
   snapshot route into `docs/sources/polymarket.md` and the evidence log of `design.md`; add `docs/polymarket_ws_probe.json`.
   Done when every UNVERIFIED line of design section 1 for Polymarket is verified or marked unsupported with evidence.
-- [ ] 2.2 Probe and research Kalshi (needs 0.2): the same for the `ticker`, `trade` and order-book channels with the
+- [x] 2.2 Probe and research Kalshi (needs 0.2): the same for the `ticker`, `trade` and order-book channels with the
   owner's key (the probe runs on the owner's machine; no key value is printed or saved); the command allowlist
   for the read-only test; sequence fields; whether a read-only key gets order-book data.
   Done when every UNVERIFIED line of design section 1 for Kalshi is verified or marked unsupported with evidence.

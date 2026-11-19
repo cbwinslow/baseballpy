@@ -1,0 +1,245 @@
+{
+  "probed_utc": "2026-11-19T02:21:17Z",
+  "url": "wss://api.elections.kalshi.com/trade-api/ws/v2",
+  "tickers_subscribed": 5,
+  "channels": {
+    "ticker": {
+      "frames": 110,
+      "types": {
+        "subscribed": 1,
+        "ticker": 109
+      },
+      "keys": {
+        "subscribed": [
+          "id",
+          "msg",
+          "sending_ts_ms",
+          "type"
+        ],
+        "subscribed.msg": [
+          "channel",
+          "sid"
+        ],
+        "ticker": [
+          "msg",
+          "sending_ts_ms",
+          "sid",
+          "type"
+        ],
+        "ticker.msg": [
+          "dollar_open_interest",
+          "dollar_volume",
+          "last_trade_size_fp",
+          "market_id",
+          "market_ticker",
+          "open_interest_fp",
+          "price_dollars",
+          "time",
+          "ts",
+          "ts_ms",
+          "volume_fp",
+          "yes_ask_dollars",
+          "yes_ask_size_fp",
+          "yes_bid_dollars",
+          "yes_bid_size_fp"
+        ]
+      },
+      "has_seq": false,
+      "has_sid": true,
+      "commands_sent": [
+        {
+          "id": 1,
+          "cmd": "subscribe",
+          "params_keys": [
+            "channels",
+            "market_tickers"
+          ]
+        }
+      ],
+      "close_note": null
+    },
+    "trade": {
+      "frames": 7,
+      "types": {
+        "subscribed": 1,
+        "trade": 6
+      },
+      "keys": {
+        "subscribed": [
+          "id",
+          "msg",
+          "sending_ts_ms",
+          "type"
+        ],
+        "subscribed.msg": [
+          "channel",
+          "sid"
+        ],
+        "trade": [
+          "msg",
+          "sending_ts_ms",
+          "seq",
+          "sid",
+          "type"
+        ],
+        "trade.msg": [
+          "count_fp",
+          "is_block_trade",
+          "market_ticker",
+          "no_price_dollars",
+          "taker_book_side",
+          "taker_outcome_side",
+          "taker_side",
+          "trade_id",
+          "ts",
+          "ts_ms",
+          "yes_price_dollars"
+        ]
+      },
+      "has_seq": true,
+      "has_sid": true,
+      "commands_sent": [
+        {
+          "id": 1,
+          "cmd": "subscribe",
+          "params_keys": [
+            "channels",
+            "market_tickers"
+          ]
+        }
+      ],
+      "close_note": null
+    },
+    "orderbook_delta": {
+      "frames": 774,
+      "types": {
+        "subscribed": 1,
+        "orderbook_snapshot": 2,
+        "orderbook_delta": 771
+      },
+      "keys": {
+        "subscribed": [
+          "id",
+          "msg",
+          "sending_ts_ms",
+          "type"
+        ],
+        "subscribed.msg": [
+          "channel",
+          "sid"
+        ],
+        "orderbook_snapshot": [
+          "msg",
+          "sending_ts_ms",
+          "seq",
+          "sid",
+          "type"
+        ],
+        "orderbook_snapshot.msg": [
+          "clock",
+          "market_id",
+          "market_ticker",
+          "no_dollars_fp",
+          "yes_dollars_fp"
+        ],
+        "orderbook_delta": [
+          "msg",
+          "sending_ts_ms",
+          "seq",
+          "sid",
+          "type"
+        ],
+        "orderbook_delta.msg": [
+          "clock",
+          "delta_fp",
+          "market_id",
+          "market_ticker",
+          "price_dollars",
+          "side",
+          "ts",
+          "ts_ms"
+        ]
+      },
+      "has_seq": true,
+      "has_sid": true,
+      "commands_sent": [
+        {
+          "id": 1,
+          "cmd": "subscribe",
+          "params_keys": [
+            "channels",
+            "market_tickers"
+          ]
+        }
+      ],
+      "close_note": null
+    },
+    "list_subscriptions": {
+      "frames": 5,
+      "types": {
+        "subscribed": 1,
+        "ok": 1,
+        "ticker": 3
+      },
+      "keys": {
+        "subscribed": [
+          "id",
+          "msg",
+          "sending_ts_ms",
+          "type"
+        ],
+        "subscribed.msg": [
+          "channel",
+          "sid"
+        ],
+        "ok": [
+          "id",
+          "msg",
+          "sending_ts_ms",
+          "type"
+        ],
+        "ticker": [
+          "msg",
+          "sending_ts_ms",
+          "sid",
+          "type"
+        ],
+        "ticker.msg": [
+          "dollar_open_interest",
+          "dollar_volume",
+          "last_trade_size_fp",
+          "market_id",
+          "market_ticker",
+          "open_interest_fp",
+          "price_dollars",
+          "time",
+          "ts",
+          "ts_ms",
+          "volume_fp",
+          "yes_ask_dollars",
+          "yes_ask_size_fp",
+          "yes_bid_dollars",
+          "yes_bid_size_fp"
+        ]
+      },
+      "has_seq": false,
+      "has_sid": true,
+      "commands_sent": [
+        {
+          "id": 1,
+          "cmd": "subscribe",
+          "params_keys": [
+            "channels",
+            "market_tickers"
+          ]
+        },
+        {
+          "id": 2,
+          "cmd": "list_subscriptions",
+          "params_keys": []
+        }
+      ],
+      "close_note": null
+    }
+  }
+}

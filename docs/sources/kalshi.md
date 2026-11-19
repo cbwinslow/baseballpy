@@ -55,6 +55,22 @@
 - **What varies between runs:** every value that moves with the market, by download date.
 - **Proof:** deferred source (owner 2026-11-11, backlog B-433); its download test and lake contract are open there.
 
+## Websockets (probed 2026-11-18, task market-recorder 2.2)
+
+Evidence: `docs/kalshi_ws_probe.json`, `scripts/probe_kalshi_ws.py` (runs with the owner's key from the environment; prints and saves no key, signature or header),
+real messages in `tests/fixtures/market_ws/kalshi_examples.jsonl`.
+
+- **Socket** `wss://api.elections.kalshi.com/trade-api/ws/v2`. The handshake is signed like a REST call (`KalshiSigner.headers("GET", "/trade-api/ws/v2")`, three `KALSHI-ACCESS-*` headers); it was accepted.
+- **Commands used** (read-only): `{"id": n, "cmd": "subscribe", "params": {"channels": [...], "market_tickers": [...]}}` answered by `{"type": "subscribed", "id", "msg": {"channel", "sid"}}`;
+  `{"id": n, "cmd": "list_subscriptions"}` answered by `{"type": "ok", "id", "msg": [{"channel", "sid"}]}`. `unsubscribe` and `update_subscription` are named in Kalshi's reference but were not sent by the probe.
+- **Channels verified with this key:** `ticker`, `trade` and `orderbook_delta` (so the order-book channel is open to this key). A live NBA and college game night gave, in 45 s on a handful of markets: 109 `ticker`, 6 `trade`, 771 `orderbook_delta` frames.
+- **Frames:** every frame has `type`, `sid`, `msg` and `sending_ts_ms` (the server's send time, epoch ms). `ticker.msg`: `market_ticker`, `market_id`, `price_dollars`, `yes_bid_dollars`, `yes_ask_dollars`, `volume_fp`, `open_interest_fp`, `dollar_volume`, `dollar_open_interest`, `yes_bid_size_fp`, `yes_ask_size_fp`, `last_trade_size_fp`, `ts`, `ts_ms`, `time`. `trade.msg`: `trade_id`, `market_ticker`, `yes_price_dollars`, `no_price_dollars`, `count_fp`, `taker_side`, `taker_outcome_side`, `taker_book_side`, `is_block_trade`, `ts`, `ts_ms`.
+  `orderbook_snapshot.msg`: `market_ticker`, `market_id`, `clock`, `yes_dollars_fp`, `no_dollars_fp`; `orderbook_delta.msg`: `market_ticker`, `market_id`, `clock`, `price_dollars`, `delta_fp`, `side`, `ts`, `ts_ms`. Prices and sizes are decimal text.
+- **Sequence numbers:** `seq` (with `sid`) is on `trade`, `orderbook_snapshot` and `orderbook_delta`, not on `ticker`. A jump in `seq` inside one `sid` is a gap: resubscribe for a fresh snapshot.
+- **Time fields:** provider times `ts_ms` (message event) and `sending_ts_ms` (send); the delay is our arrival stamp minus these, valid only when the start-up clock check passed.
+- **Keepalive:** the library answers the server's protocol pings (`protocol_ping=True`); no text ping exists. Not verified: how long a socket stays up, the exact silence behaviour of a quiet market, `unsubscribe`/`update_subscription`, MLB markets (offseason; February 2027).
+- Whether the key is read-only was not checked; the recorder sends only the allowlisted commands and never an order route.
+
 ## Dataset reference (generated)
 
 <!-- BEGIN GENERATED:kalshi.events -->
