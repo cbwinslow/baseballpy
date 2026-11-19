@@ -142,7 +142,12 @@ def _run_catalog(tmp_path: Path) -> tuple[LakeConfig, FakeHttp]:
 
 def test_every_dataset_is_registered_with_a_typed_key_and_prices_are_opt_in() -> None:
     registry = catalog.register_all()
-    names = {spec.name for k, spec in registry.items() if k.startswith("polymarket.")}
+    # `ws_*` datasets are built from the recorded websocket journals (`record convert`), not from REST routes
+    names = {
+        spec.name
+        for k, spec in registry.items()
+        if k.startswith("polymarket.") and not spec.name.startswith("ws_")
+    }
     assert names == set(DATASET_KEYS)
     for name in names:
         spec = registry[f"polymarket.{name}"]

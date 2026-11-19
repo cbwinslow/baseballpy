@@ -70,9 +70,12 @@ def test_every_route_feeds_a_registered_dataset_whose_key_is_typed() -> None:
         assert set(spec.keys) <= set(spec.schema.names)
         assert spec.schema.names[-1] == "_extras"
         assert spec.partition == "none"
-    assert {spec.name for k, spec in registry.items() if k.startswith("kalshi.")} == {
-        e.dataset for e in ENDPOINTS
-    }
+    # `ws_*` datasets are built from the recorded websocket journals (`record convert`), not from REST routes
+    assert {
+        spec.name
+        for k, spec in registry.items()
+        if k.startswith("kalshi.") and not spec.name.startswith("ws_")
+    } == {e.dataset for e in ENDPOINTS}
 
 
 def test_a_market_is_typed_exactly_and_unknown_keys_are_kept_not_lost() -> None:
