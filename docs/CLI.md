@@ -734,8 +734,25 @@ Options:
   --help  Show this message and exit.
 
 Commands:
+  convert  Rebuild the typed Parquet tables from the stored journals (safe to run while...
   markets  Record live Polymarket and Kalshi market websockets into raw journals.
   replay   Inspect stored market websocket journals without touching the network.
+```
+
+## `baseballpy record convert`
+
+```text
+Usage: baseballpy record convert [OPTIONS]
+
+  Rebuild the typed Parquet tables from the stored journals (safe to run while recording).
+
+Options:
+  --source [polymarket|kalshi|all]
+                                  Market source whose journals to convert.  [default: all]
+  --date TEXT                     Only this UTC date (YYYY-MM-DD).
+  --sync-db / --no-sync-db        Also refresh the DuckDB views so new tables can be queried at
+                                  once.  [default: sync-db]
+  --help                          Show this message and exit.
 ```
 
 ## `baseballpy record markets`

@@ -3,6 +3,7 @@
 import asyncio
 import contextlib
 import json
+import re
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -14,13 +15,21 @@ import click
 from rich.console import Console
 from rich.table import Table
 
-from baseballpy.core.audit import AuditLogger, get_audit_logger
+from baseballpy.core.audit import (
+    STATUS_FAILURE,
+    STATUS_SUCCESS,
+    AuditEvent,
+    AuditLogger,
+    get_audit_logger,
+)
 from baseballpy.core.clock import ClockCheck, check_clock, drift_changed, us_to_iso
 from baseballpy.core.config import MARKET_WS_DIRNAME, ClockConfig, LakeConfig
 from baseballpy.core.hostlock import release_all
 from baseballpy.core.http import HttpClient, get_http_client
 from baseballpy.core.marketjournal import MarketRecord, read_market_journal
+from baseballpy.core.marketsegments import convert_all
 from baseballpy.core.recorder import Recorder, SocketSpec, SocketStats
+from baseballpy.database import BaseballDatabase
 from baseballpy.sources.kalshi.extractor import KalshiExtractor
 from baseballpy.sources.kalshi.signing import KalshiSigner
 from baseballpy.sources.kalshi.ws import (
@@ -558,6 +567,74 @@ def _write_replay_rows(
     return written
 
 
+@record_group.command("convert")
+@click.option(
+    "--source",
+    type=click.Choice(["polymarket", "kalshi", "all"]),
+    default="all",
+    show_default=True,
+    help="Market source whose journals to convert.",
+)
+@click.option("--date", "date_str", default=None, help="Only this UTC date (YYYY-MM-DD).")
+@click.option(
+    "--sync-db/--no-sync-db",
+    default=True,
+    show_default=True,
+    help="Also refresh the DuckDB views so new tables can be queried at once.",
+)
+def convert_cmd(source: str, date_str: str | None, sync_db: bool) -> None:
+    """Rebuild the typed Parquet tables from the stored journals (safe to run while recording)."""
+    if date_str is not None:
+        try:
+            if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date_str):
+                raise ValueError(date_str)
+            date.fromisoformat(date_str)
+        except ValueError as exc:
+            raise click.BadParameter("expected YYYY-MM-DD", param_hint="'--date'") from exc
+    lake = LakeConfig()
+    sources = ["polymarket", "kalshi"] if source == "all" else [source]
+    table = Table(title="Journals converted")
+    for column in ("Source", "Journal", "Rows", "Skipped", "Rejected", "Torn bytes", "Error"):
+        table.add_column(column, overflow="fold")
+    failures = 0
+    total = 0
+    for src in sources:
+        for report in convert_all(lake, src, date=date_str):
+            rows = ", ".join(f"{name} {count}" for name, count in sorted(report.rows.items()))
+            skipped = ", ".join(f"{k} {v}" for k, v in sorted(report.skipped.items()))
+            table.add_row(
+                src,
+                report.journal.name,
+                rows or "-",
+                skipped or "-",
+                str(report.rejected),
+                f"{report.torn_bytes:,}",
+                report.error or "",
+            )
+            total += sum(report.rows.values())
+            failures += 1 if report.error else 0
+    console.print(table)
+    console.print(f"{total:,} rows written. {failures} journal(s) could not be read.")
+    if sync_db and total:
+        BaseballDatabase(cache_config=lake).sync_views()
+        console.print("DuckDB views refreshed.")
+    try:
+        get_audit_logger().log(
+            AuditEvent(
+                timestamp_utc=datetime.now(UTC).isoformat(),
+                operation="market_convert",
+                source=",".join(sources),
+                status=STATUS_FAILURE if failures else STATUS_SUCCESS,
+                records_count=total,
+                destination=str(lake.processed_root),
+            )
+        )
+    except OSError as exc:
+        console.print(f"[yellow]Warning: audit log not written ({type(exc).__name__}).[/yellow]")
+    if failures:
+        raise SystemExit(1)
+
+
 @record_group.command("replay")
 @click.option(
     "--source",
@@ -661,6 +738,7 @@ def register_record_command(main: click.Group) -> None:
 
 __all__ = [
     "MarketPlan",
+    "convert_cmd",
     "markets_cmd",
     "plan_specs",
     "record_group",

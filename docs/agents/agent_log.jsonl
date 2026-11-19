@@ -155,3 +155,7 @@
 {"timestamp": "2026-11-19T02:52:23Z", "agent": "blain", "session_id": "blain-session", "event": "TASK_COMPLETED", "task_id": "B-494", "details": "market-recorder 4.3 Kalshi recorder, live smoke ok, no secret in outputs"}
 {"timestamp": "2026-11-19T03:53:56Z", "agent": "blain", "session_id": "blain-session", "event": "TASK_CLAIMED", "task_id": "B-498", "details": "Claimed task B-498 (files: none; note: In progress)"}
 {"timestamp": "2026-11-19T04:25:45Z", "agent": "blain", "session_id": "blain-session", "event": "TASK_COMPLETED", "task_id": "B-498", "details": "record markets and record replay CLI, doctor masking; gates green"}
+{"timestamp": "2026-11-19T07:43:17Z", "agent": "blain", "session_id": "blain-session", "event": "TASK_CLAIMED", "task_id": "B-495", "details": "Claimed task B-495 (files: none; note: In progress)"}
+{"timestamp": "2026-11-19T07:43:22Z", "agent": "blain", "session_id": "blain-session", "event": "TASK_CLAIMED", "task_id": "B-496", "details": "Claimed task B-496 (files: none; note: In progress)"}
+{"timestamp": "2026-11-19T08:07:01Z", "agent": "blain", "session_id": "blain-session", "event": "TASK_COMPLETED", "task_id": "B-495", "details": "typed tables tests"}
+{"timestamp": "2026-11-19T08:07:06Z", "agent": "blain", "session_id": "blain-session", "event": "TASK_COMPLETED", "task_id": "B-496", "details": "typed tables, record convert"}

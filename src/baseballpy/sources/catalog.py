@@ -10,6 +10,7 @@ import pyarrow as pa
 
 from baseballpy.core import datasets as _datasets_module
 from baseballpy.core.datasets import DatasetSpec, IngestMode, register
+from baseballpy.core.marketnormalize import MARKET_TABLE_KEYS, register_market_table, schema_for
 from baseballpy.core.schema_tools import snake
 from baseballpy.sources.bref.endpoints import BY_DATASET as BREF_FILES
 from baseballpy.sources.bref.schema import BREF_KEYS, BREF_SCHEMAS
@@ -17,6 +18,11 @@ from baseballpy.sources.chadwick.schema import CHADWICK_PRIMARY_KEYS, CHADWICK_S
 from baseballpy.sources.fangraphs.files import BY_DATASET as FANGRAPHS_FILES
 from baseballpy.sources.fangraphs.schema import FANGRAPHS_KEYS, FANGRAPHS_SCHEMAS
 from baseballpy.sources.kalshi.schema import KALSHI_KEYS, KALSHI_SCHEMAS
+from baseballpy.sources.kalshi.ws_tables import (
+    KALSHI_WS_DESCRIPTIONS,
+    KALSHI_WS_DOC,
+    KALSHI_WS_TABLES,
+)
 from baseballpy.sources.lahman.schema import (
     LAHMAN_PRIMARY_KEYS,
     LAHMAN_SCHEMAS,
@@ -27,6 +33,11 @@ from baseballpy.sources.mlb_api.endpoints import SUPPORTED as MLB_ENDPOINTS
 from baseballpy.sources.mlb_api.endpoints import MlbEndpoint
 from baseballpy.sources.mlb_api.mlb_schema import MLB_SCHEMAS
 from baseballpy.sources.polymarket.schema import POLYMARKET_KEYS, POLYMARKET_SCHEMAS
+from baseballpy.sources.polymarket.ws_tables import (
+    POLYMARKET_WS_DESCRIPTIONS,
+    POLYMARKET_WS_DOC,
+    POLYMARKET_WS_TABLES,
+)
 from baseballpy.sources.retrosheet import schema as retro
 from baseballpy.sources.retrosheet.box_parser import SCHEMAS as BOX_SCHEMAS
 from baseballpy.sources.retrosheet.schema import RETROSHEET_FLAT_KEYS, RETROSHEET_FLAT_SCHEMAS
@@ -359,6 +370,25 @@ def register_all() -> dict[str, DatasetSpec]:
             f"sources/polymarket.md#dataset-{name}",
             ingest="opt_in" if name in polymarket_opt_in else "default",
             ingest_note=polymarket_opt_in.get(name, ""),
+        )
+
+    ws_note = "filled by `baseballpy record convert` from the market journals, not by ingest"
+    for ws_table, ws_desc, ws_doc in (
+        *((t, KALSHI_WS_DESCRIPTIONS[t.name], KALSHI_WS_DOC) for t in KALSHI_WS_TABLES),
+        *((t, POLYMARKET_WS_DESCRIPTIONS[t.name], POLYMARKET_WS_DOC) for t in POLYMARKET_WS_TABLES),
+    ):
+        register_market_table(ws_table)
+        _add(
+            ws_table.source,
+            ws_table.name,
+            f"{ws_table.source}_{ws_table.name}",
+            schema_for(ws_table),
+            MARKET_TABLE_KEYS,
+            ws_desc,
+            ws_doc,
+            partition="none",
+            ingest="api_only",
+            ingest_note=ws_note,
         )
 
     for name, schema in BREF_SCHEMAS.items():

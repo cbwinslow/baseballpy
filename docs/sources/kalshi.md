@@ -272,3 +272,130 @@ Kalshi MLB trades (every fill of a market that traded: price, size, taker side).
 | `_extras` | string | yes | — | Upstream fields without a typed column, as JSON (schema-drift safety net). (authored) |
 
 <!-- END GENERATED:kalshi.trades -->
+
+<!-- BEGIN GENERATED:kalshi.ws_book_events -->
+### Dataset: ws_book_events
+
+Kalshi websocket order-book snapshot and delta events.
+
+- **View:** `kalshi_ws_book_events`
+- **Processed path:** `processed/kalshi/ws_book_events/part-<chunk>.parquet`
+- **Partitioning:** none (flat)
+- **Key:** `connection_id`, `conn_seq`, `row_index`
+
+| Column | Type | Nullable | Upstream name | Description |
+| --- | --- | --- | --- | --- |
+| `arrival_us` | timestamp[us, tz=UTC] | yes | — | TODO |
+| `connection_id` | string | yes | — | TODO |
+| `conn_seq` | int64 | yes | — | TODO |
+| `provider_ts_ms` | int64 | yes | — | TODO |
+| `row_index` | int32 | yes | — | TODO |
+| `event` | string | yes | — | TODO |
+| `sid` | int64 | yes | — | TODO |
+| `seq` | int64 | yes | — | TODO |
+| `sending_ts_ms` | int64 | yes | — | TODO |
+| `market_ticker` | string | yes | — | TODO |
+| `market_id` | string | yes | — | TODO |
+| `clock` | int64 | yes | — | TODO |
+| `price_dollars` | double | yes | — | TODO |
+| `delta_fp` | double | yes | — | TODO |
+| `side` | string | yes | — | TODO |
+| `ts` | string | yes | — | TODO |
+| `_extras` | string | yes | — | Upstream fields without a typed column, as JSON (schema-drift safety net). (authored) |
+
+<!-- END GENERATED:kalshi.ws_book_events -->
+
+<!-- BEGIN GENERATED:kalshi.ws_gaps -->
+### Dataset: ws_gaps
+
+Kalshi websocket reconnect and sequence-gap markers recorded by the market recorder.
+
+- **View:** `kalshi_ws_gaps`
+- **Processed path:** `processed/kalshi/ws_gaps/part-<chunk>.parquet`
+- **Partitioning:** none (flat)
+- **Key:** `connection_id`, `conn_seq`, `row_index`
+
+| Column | Type | Nullable | Upstream name | Description |
+| --- | --- | --- | --- | --- |
+| `arrival_us` | timestamp[us, tz=UTC] | yes | — | TODO |
+| `connection_id` | string | yes | — | TODO |
+| `conn_seq` | int64 | yes | — | TODO |
+| `provider_ts_ms` | int64 | yes | — | TODO |
+| `row_index` | int32 | yes | — | TODO |
+| `reason` | string | yes | — | TODO |
+| `previous_connection_id` | string | yes | — | TODO |
+| `before_us` | int64 | yes | — | TODO |
+| `after_us` | int64 | yes | — | TODO |
+| `channel` | string | yes | — | TODO |
+| `_extras` | string | yes | — | Upstream fields without a typed column, as JSON (schema-drift safety net). (authored) |
+
+<!-- END GENERATED:kalshi.ws_gaps -->
+
+<!-- BEGIN GENERATED:kalshi.ws_ticker -->
+### Dataset: ws_ticker
+
+Kalshi websocket ticker updates (price, best bid/ask, volume, open interest).
+
+- **View:** `kalshi_ws_ticker`
+- **Processed path:** `processed/kalshi/ws_ticker/part-<chunk>.parquet`
+- **Partitioning:** none (flat)
+- **Key:** `connection_id`, `conn_seq`, `row_index`
+
+| Column | Type | Nullable | Upstream name | Description |
+| --- | --- | --- | --- | --- |
+| `arrival_us` | timestamp[us, tz=UTC] | yes | — | TODO |
+| `connection_id` | string | yes | — | TODO |
+| `conn_seq` | int64 | yes | — | TODO |
+| `provider_ts_ms` | int64 | yes | — | TODO |
+| `row_index` | int32 | yes | — | TODO |
+| `sid` | int64 | yes | — | TODO |
+| `sending_ts_ms` | int64 | yes | — | TODO |
+| `market_id` | string | yes | — | TODO |
+| `market_ticker` | string | yes | — | TODO |
+| `price_dollars` | double | yes | — | TODO |
+| `yes_bid_dollars` | double | yes | — | TODO |
+| `yes_ask_dollars` | double | yes | — | TODO |
+| `volume_fp` | double | yes | — | TODO |
+| `open_interest_fp` | double | yes | — | TODO |
+| `dollar_volume` | double | yes | — | TODO |
+| `dollar_open_interest` | double | yes | — | TODO |
+| `yes_bid_size_fp` | double | yes | — | TODO |
+| `yes_ask_size_fp` | double | yes | — | TODO |
+| `last_trade_size_fp` | double | yes | — | TODO |
+| `time` | string | yes | — | TODO |
+| `_extras` | string | yes | — | Upstream fields without a typed column, as JSON (schema-drift safety net). (authored) |
+
+<!-- END GENERATED:kalshi.ws_ticker -->
+
+<!-- BEGIN GENERATED:kalshi.ws_trades -->
+### Dataset: ws_trades
+
+Kalshi websocket trade executions (price, size, taker side, block flag).
+
+- **View:** `kalshi_ws_trades`
+- **Processed path:** `processed/kalshi/ws_trades/part-<chunk>.parquet`
+- **Partitioning:** none (flat)
+- **Key:** `connection_id`, `conn_seq`, `row_index`
+
+| Column | Type | Nullable | Upstream name | Description |
+| --- | --- | --- | --- | --- |
+| `arrival_us` | timestamp[us, tz=UTC] | yes | — | TODO |
+| `connection_id` | string | yes | — | TODO |
+| `conn_seq` | int64 | yes | — | TODO |
+| `provider_ts_ms` | int64 | yes | — | TODO |
+| `row_index` | int32 | yes | — | TODO |
+| `sid` | int64 | yes | — | TODO |
+| `seq` | int64 | yes | — | TODO |
+| `sending_ts_ms` | int64 | yes | — | TODO |
+| `trade_id` | string | yes | — | TODO |
+| `market_ticker` | string | yes | — | TODO |
+| `yes_price_dollars` | double | yes | — | TODO |
+| `no_price_dollars` | double | yes | — | TODO |
+| `count_fp` | double | yes | — | TODO |
+| `taker_side` | string | yes | — | TODO |
+| `taker_outcome_side` | string | yes | — | TODO |
+| `taker_book_side` | string | yes | — | TODO |
+| `is_block_trade` | bool | yes | — | TODO |
+| `_extras` | string | yes | — | Upstream fields without a typed column, as JSON (schema-drift safety net). (authored) |
+
+<!-- END GENERATED:kalshi.ws_trades -->

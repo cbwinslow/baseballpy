@@ -48,12 +48,15 @@ Target: slices 1 to 7.2 done before February 2027 (spring training).
   refresh, `PING` loop, REST book snapshot after a reconnect. Done when the Polymarket part of 4.1 passes.
 - [x] 4.3 Kalshi recorder: signed handshake from `signing.py`, `ticker`, `trade` and order-book channels as the key
   allows, sequence-gap resync. Done when the Kalshi part of 4.1 passes (after 2.2).
-- [ ] 5.1 Tests first: `tests/test_market_normalize.py` (schemas from the probes, `_extras` keeps unknown fields,
+- [x] 5.1 Tests first: `tests/test_market_normalize.py` (schemas from the probes, `_extras` keeps unknown fields,
   quarantine on bad cells, key `(connection_id, conn_seq)` unique, a rebuild from the journal gives identical rows,
   a DuckDB query sees rows while the recorder runs, no double count after a crash and restart).
   Done when the tests fail for the right reason.
-- [ ] 5.2 Normalizers and registered datasets (design section 6), segment writer, views, generated docs, `verify-roundtrip`
-  coverage for the journal. Done when 5.1 passes, `docs generate --check` and `openspec validate --specs` pass.
+- [x] 5.2 Normalizers and registered datasets (design section 6), segment writer, views, generated docs, `record convert`.
+  Done when 5.1 passes, `docs generate --check` and `openspec validate --specs` pass.
+- [ ] 5.3 `verify-roundtrip` coverage for the journal tables: a count check per `ws_*` dataset that counts the matching
+  frames in the journal with a plain JSON parse (independent of the normalizer) and compares with the stored rows.
+  Done when `baseballpy verify-roundtrip kalshi polymarket` no longer lists the `ws_*` tables as skipped.
 - [ ] 6.1 Tests first and then the doc: `tests/test_market_time_join.py` replays a game journal and a market journal and
   joins them by arrival time with a DuckDB `ASOF JOIN`; the clock check is logged; the SQL is in `docs/QUICKSTART.md`.
   Done when the test passes (R4 Done-when).

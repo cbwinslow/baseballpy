@@ -22,6 +22,14 @@ This board coordinates parallel and multi-session AI agents (Claude Code, Gemini
 
 ## Recent Completed Handoffs
 
+- **2026-11-19 08:07 UTC [blain]:**
+  - **Tasks:** `B-496`.
+  - **Summary:** typed tables, record convert
+
+- **2026-11-19 08:07 UTC [blain]:**
+  - **Tasks:** `B-495`.
+  - **Summary:** typed tables tests
+
 - **2026-11-19 04:25 UTC [blain]:**
   - **Tasks:** `B-498`.
   - **Summary:** record markets and record replay CLI, doctor masking; gates green

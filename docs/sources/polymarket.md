@@ -335,3 +335,149 @@ Polymarket MLB hourly price history (one price per outcome token and hour).
 | `_extras` | string | yes | — | Upstream fields without a typed column, as JSON (schema-drift safety net). (authored) |
 
 <!-- END GENERATED:polymarket.prices -->
+
+<!-- BEGIN GENERATED:polymarket.ws_book_snapshots -->
+### Dataset: ws_book_snapshots
+
+Polymarket CLOB full order-book snapshots from websocket frames and REST reconnect resyncs.
+
+- **View:** `polymarket_ws_book_snapshots`
+- **Processed path:** `processed/polymarket/ws_book_snapshots/part-<chunk>.parquet`
+- **Partitioning:** none (flat)
+- **Key:** `connection_id`, `conn_seq`, `row_index`
+
+| Column | Type | Nullable | Upstream name | Description |
+| --- | --- | --- | --- | --- |
+| `arrival_us` | timestamp[us, tz=UTC] | yes | — | TODO |
+| `connection_id` | string | yes | — | TODO |
+| `conn_seq` | int64 | yes | — | TODO |
+| `provider_ts_ms` | int64 | yes | — | TODO |
+| `row_index` | int32 | yes | — | TODO |
+| `origin` | string | yes | — | TODO |
+| `market` | string | yes | — | TODO |
+| `asset_id` | string | yes | — | TODO |
+| `hash` | string | yes | — | TODO |
+| `tick_size` | double | yes | — | TODO |
+| `last_trade_price` | double | yes | — | TODO |
+| `min_order_size` | double | yes | — | TODO |
+| `neg_risk` | bool | yes | — | TODO |
+| `bids` | list<item: struct<price: double, size: double>> | yes | — | TODO |
+| `asks` | list<item: struct<price: double, size: double>> | yes | — | TODO |
+| `_extras` | string | yes | — | Upstream fields without a typed column, as JSON (schema-drift safety net). (authored) |
+
+<!-- END GENERATED:polymarket.ws_book_snapshots -->
+
+<!-- BEGIN GENERATED:polymarket.ws_gaps -->
+### Dataset: ws_gaps
+
+Polymarket websocket reconnect gap markers recorded by the market recorder.
+
+- **View:** `polymarket_ws_gaps`
+- **Processed path:** `processed/polymarket/ws_gaps/part-<chunk>.parquet`
+- **Partitioning:** none (flat)
+- **Key:** `connection_id`, `conn_seq`, `row_index`
+
+| Column | Type | Nullable | Upstream name | Description |
+| --- | --- | --- | --- | --- |
+| `arrival_us` | timestamp[us, tz=UTC] | yes | — | TODO |
+| `connection_id` | string | yes | — | TODO |
+| `conn_seq` | int64 | yes | — | TODO |
+| `provider_ts_ms` | int64 | yes | — | TODO |
+| `row_index` | int32 | yes | — | TODO |
+| `reason` | string | yes | — | TODO |
+| `previous_connection_id` | string | yes | — | TODO |
+| `before_us` | int64 | yes | — | TODO |
+| `after_us` | int64 | yes | — | TODO |
+| `channel` | string | yes | — | TODO |
+| `_extras` | string | yes | — | Upstream fields without a typed column, as JSON (schema-drift safety net). (authored) |
+
+<!-- END GENERATED:polymarket.ws_gaps -->
+
+<!-- BEGIN GENERATED:polymarket.ws_last_trades -->
+### Dataset: ws_last_trades
+
+Polymarket CLOB websocket last-trade-price events.
+
+- **View:** `polymarket_ws_last_trades`
+- **Processed path:** `processed/polymarket/ws_last_trades/part-<chunk>.parquet`
+- **Partitioning:** none (flat)
+- **Key:** `connection_id`, `conn_seq`, `row_index`
+
+| Column | Type | Nullable | Upstream name | Description |
+| --- | --- | --- | --- | --- |
+| `arrival_us` | timestamp[us, tz=UTC] | yes | — | TODO |
+| `connection_id` | string | yes | — | TODO |
+| `conn_seq` | int64 | yes | — | TODO |
+| `provider_ts_ms` | int64 | yes | — | TODO |
+| `row_index` | int32 | yes | — | TODO |
+| `market` | string | yes | — | TODO |
+| `asset_id` | string | yes | — | TODO |
+| `price` | double | yes | — | TODO |
+| `size` | double | yes | — | TODO |
+| `fee_rate_bps` | double | yes | — | TODO |
+| `side` | string | yes | — | TODO |
+| `transaction_hash` | string | yes | — | TODO |
+| `_extras` | string | yes | — | Upstream fields without a typed column, as JSON (schema-drift safety net). (authored) |
+
+<!-- END GENERATED:polymarket.ws_last_trades -->
+
+<!-- BEGIN GENERATED:polymarket.ws_price_changes -->
+### Dataset: ws_price_changes
+
+Polymarket CLOB websocket price-level change events (one row per level update).
+
+- **View:** `polymarket_ws_price_changes`
+- **Processed path:** `processed/polymarket/ws_price_changes/part-<chunk>.parquet`
+- **Partitioning:** none (flat)
+- **Key:** `connection_id`, `conn_seq`, `row_index`
+
+| Column | Type | Nullable | Upstream name | Description |
+| --- | --- | --- | --- | --- |
+| `arrival_us` | timestamp[us, tz=UTC] | yes | — | TODO |
+| `connection_id` | string | yes | — | TODO |
+| `conn_seq` | int64 | yes | — | TODO |
+| `provider_ts_ms` | int64 | yes | — | TODO |
+| `row_index` | int32 | yes | — | TODO |
+| `market` | string | yes | — | TODO |
+| `asset_id` | string | yes | — | TODO |
+| `price` | double | yes | — | TODO |
+| `size` | double | yes | — | TODO |
+| `side` | string | yes | — | TODO |
+| `hash` | string | yes | — | TODO |
+| `best_bid` | double | yes | — | TODO |
+| `best_ask` | double | yes | — | TODO |
+| `_extras` | string | yes | — | Upstream fields without a typed column, as JSON (schema-drift safety net). (authored) |
+
+<!-- END GENERATED:polymarket.ws_price_changes -->
+
+<!-- BEGIN GENERATED:polymarket.ws_sports -->
+### Dataset: ws_sports
+
+Polymarket live sports-scores websocket updates.
+
+- **View:** `polymarket_ws_sports`
+- **Processed path:** `processed/polymarket/ws_sports/part-<chunk>.parquet`
+- **Partitioning:** none (flat)
+- **Key:** `connection_id`, `conn_seq`, `row_index`
+
+| Column | Type | Nullable | Upstream name | Description |
+| --- | --- | --- | --- | --- |
+| `arrival_us` | timestamp[us, tz=UTC] | yes | — | TODO |
+| `connection_id` | string | yes | — | TODO |
+| `conn_seq` | int64 | yes | — | TODO |
+| `provider_ts_ms` | int64 | yes | — | TODO |
+| `row_index` | int32 | yes | — | TODO |
+| `gameId` | int64 | yes | — | TODO |
+| `sportradarGameId` | string | yes | — | TODO |
+| `leagueAbbreviation` | string | yes | — | TODO |
+| `homeTeam` | string | yes | — | TODO |
+| `awayTeam` | string | yes | — | TODO |
+| `status` | string | yes | — | TODO |
+| `score` | string | yes | — | TODO |
+| `elapsed` | string | yes | — | TODO |
+| `period` | string | yes | — | TODO |
+| `live` | bool | yes | — | TODO |
+| `ended` | bool | yes | — | TODO |
+| `_extras` | string | yes | — | Upstream fields without a typed column, as JSON (schema-drift safety net). (authored) |
+
+<!-- END GENERATED:polymarket.ws_sports -->

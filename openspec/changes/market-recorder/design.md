@@ -218,3 +218,14 @@ journal first because everything else sits on them.
   660 book frames, 0 gaps, 0 quarantined; a byte search for the key id found nothing; `record replay` read the journals back and wrote JSON lines.
   **Found:** this PC's clock is about 1.5 s off (all three time servers agree), so the start-up check refused to record, as designed; the smoke runs used
   `--no-require-clock-check`. Fix the Windows time sync before the one-hour run. Not yet: typed tables from the journal (5.x) and the replay-equals-live test (7.2).
+- Slices 5.1-5.2 (2026-11-19): typed tables from the journals. `core/marketnormalize.py` (one generic engine), the table definitions in
+  `sources/kalshi/ws_tables.py` and `sources/polymarket/ws_tables.py`, `core/marketsegments.py` (one Parquet file per journal and table, replaced whole and atomically,
+  so a re-run or a crash never double counts) and `baseballpy record convert` (also refreshes the DuckDB views and writes an audit record). Nine datasets: Kalshi
+  `ws_ticker`, `ws_trades`, `ws_book_events`, Polymarket `ws_price_changes`, `ws_last_trades`, `ws_book_snapshots`, `ws_sports`, and a `ws_gaps` per source. Written by Gemini 4 Hydrogen,
+  reviewed read-only by Gemini 4 Hydrogen. Real data found what the fixtures hid: Polymarket sends `"last_trade_price": ""` in book frames (an empty number is now a null, not a rejection);
+  one bad book in a list frame no longer costs the good books. Fixed after review: duplicate `row_index` for several fan-out items in one list frame, odd JSON shapes (unhashable
+  `type`, huge numbers) are rejected instead of crashing, one quarantine file per journal and run (not per frame), the journal is converted in chunks of 20,000 records, a retrying delete for stale segments
+  on Windows, strict `YYYY-MM-DD` dates. **Real journals from the live smoke runs converted with 0 rejected frames** (Kalshi 689 rows, Polymarket 323 rows).
+  Decisions: the provider time column is `provider_ts_ms` (epoch milliseconds, int64) in every table, not text as first drafted. Known limits: Kalshi `yes_dollars_fp`/`no_dollars_fp` level lists
+  (seen in the probe, absent in the one empty snapshot we kept) stay in `_extras` until a real non-empty snapshot is stored as a fixture; unknown keys inside a Polymarket book level are not kept
+  (the whole frame is still in the journal); `verify-roundtrip` coverage is task 5.3 (B-513); the whole journal is still read into memory before chunking (about 12 MB per minute at the probed rate; revisit with the one-hour run).

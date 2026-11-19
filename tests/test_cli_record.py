@@ -582,3 +582,29 @@ def test_record_markets_ctrl_c_stops_cleanly(
     result = runner.invoke(cli_app, ["record", "markets"])
     assert result.exit_code == 0, result.output
     assert "stopped" in result.output.lower()
+
+
+def test_record_convert_writes_tables_syncs_views_and_rejects_odd_dates(
+    tmp_path: Path, cli_app: click.Group, runner: CliRunner, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("BASEBALLPY_HOME", str(tmp_path))
+    monkeypatch.setattr(cli_record, "console", Console(width=300))
+    reset_config()
+    lake = LakeConfig(home=tmp_path)
+    writer = MarketJournalWriter(lake, "kalshi", max_messages=1)
+    frame = {
+        "type": "ticker",
+        "sid": 1,
+        "msg": {"market_ticker": "T1", "price_dollars": "0.5", "ts_ms": 1795054881215},
+    }
+    writer.append("ticker", json.dumps(frame).encode())
+    writer.close()
+
+    result = runner.invoke(cli_app, ["record", "convert", "--source", "kalshi"])
+    assert result.exit_code == 0, result.output
+    assert "1 rows written" in result.output
+    assert "views refreshed" in result.output
+    assert list(lake.processed_dir("kalshi", "ws_ticker").glob("part-*.parquet"))
+
+    bad = runner.invoke(cli_app, ["record", "convert", "--date", "20261118"])
+    assert bad.exit_code == 2
