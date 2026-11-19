@@ -57,6 +57,11 @@ Target: slices 1 to 7.2 done before February 2027 (spring training).
 - [ ] 5.3 `verify-roundtrip` coverage for the journal tables: a count check per `ws_*` dataset that counts the matching
   frames in the journal with a plain JSON parse (independent of the normalizer) and compares with the stored rows.
   Done when `baseballpy verify-roundtrip kalshi polymarket` no longer lists the `ws_*` tables as skipped.
+- [ ] 5.4 Close the gaps found against the official specs (ADR 150): a contract test that compares the field lists of the
+  Kalshi and Polymarket AsyncAPI files (small JSON extracts with source URLs, in `tests/fixtures/market_ws/`) with the columns of the
+  `ws_*` tables; Polymarket subscribe frames set `custom_feature_enabled` (allow-list and tests updated); new tables
+  `ws_best_bid_ask`, `ws_tick_size_changes`, `ws_new_markets`, `ws_market_resolved`; the Kalshi `market_lifecycle_v2` channel and
+  table `ws_market_lifecycle`; docs regenerated. Done when the contract test passes and a short live run shows rows in each new table.
 - [x] 6.1 Tests first and then the doc: `tests/test_market_time_join.py` replays a game journal and a market journal and
   joins them by arrival time with a DuckDB `ASOF JOIN`; the clock check is logged; the SQL is in `docs/QUICKSTART.md`.
   Done when the test passes (R4 Done-when).

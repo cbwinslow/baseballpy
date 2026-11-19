@@ -736,6 +736,7 @@ training). Read-only; no key in the repo; Claude never handles the owner's key. 
 | B-500 | `market-recorder 7.3`: spring-training and Opening Day 2027 recording on the owner machine; measure delays on the shared clock | OWNER / EXTERNAL (needs games, February to March 2027) | after B-499; measured delays in design and in mlbpy `docs/data/LIVE_FEEDS.md` |
 | B-501 | `market-recorder 8.1`: merge the spec and deltas, accept the ADRs, final docs, gates, archive | DONE-WHEN-LAST | after B-500 or the owner defers 7.3; `openspec validate --specs` passes; change archived |
 | B-513 | `market-recorder 5.3`: `verify-roundtrip` count checks for the `ws_*` journal tables (independent JSON count of matching frames versus stored rows) | READY | after B-496; `verify-roundtrip kalshi polymarket` lists no `ws_*` table as skipped |
+| B-514 | `market-recorder 5.4`: close the gaps found against the official Kalshi and Polymarket websocket specs (contract test of spec fields against our `ws_*` columns, Polymarket `custom_feature_enabled` plus four new event tables, Kalshi `market_lifecycle_v2` channel and table) | READY | after B-496 and ADR 150 accepted; contract test passes and a short live run fills each new table |
 
 ## AK. Market history follow-ups (`market-history-followups`, requests R2, R3, R5, R6, R7 of mlbpy)
 

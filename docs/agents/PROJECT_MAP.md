@@ -59,7 +59,7 @@ currency = uses the shared `is_current()` check; fingerprints = stores upstream 
 | `historical-backfill-plan` | 6 | 4 | 3.1, 3.2, 3.3 |
 | `live-mlb-capture` | 9 | 1 | 3.3 |
 | `market-history-followups` | 1 | 10 | 1.2, 1.3, 1.4, 2.1, 3.1, 3.2, 4.1, 4.2, 5.1, 6.1 |
-| `market-recorder` | 16 | 4 | 5.3, 7.2, 7.3, 8.1 |
+| `market-recorder` | 16 | 5 | 5.3, 5.4, 7.2, 7.3, 8.1 |
 | `market-sources` | 5 | 6 | 1.2, 2.4, 2.5, 3.1, 3.2, 4.1 |
 | `product-mandate-reproducible-outputs` | 8 | 0 | none |
 | `repo-hygiene-and-docs-sync` | 33 | 2 | 6.4 |
@@ -216,6 +216,7 @@ currency = uses the shared `is_current()` check; fingerprints = stores upstream 
 - ADR 147: One Arrival Clock For Games And Markets, Checked Against Network Time At Start
 - ADR 148: Polymarket Trades With Wallet Addresses (OPEN QUESTION, Owner Decision Pending)
 - ADR 149: Finer Polymarket Prices Are A Separate Opt-In Dataset, Not A Changed `prices`
+- ADR 150: The Official Specs Are The Contract; The Vendor Python SDKs Are Not Runtime Dependencies
 
 ## Documentation pages (`docs/`)
 
