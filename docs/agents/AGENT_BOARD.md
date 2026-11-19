@@ -22,6 +22,14 @@ This board coordinates parallel and multi-session AI agents (Claude Code, Gemini
 
 ## Recent Completed Handoffs
 
+- **2026-11-19 21:15 UTC [blain]:**
+  - **Tasks:** `B-497`.
+  - **Summary:** time join test and QUICKSTART SQL done; real game replay sample in design
+
+- **2026-11-19 20:54 UTC [blain]:**
+  - **Tasks:** `B-499`.
+  - **Summary:** stopped: offseason baseball run gives little; replanning to replay of past games plus live in-play soak on other sports
+
 - **2026-11-19 08:07 UTC [blain]:**
   - **Tasks:** `B-496`.
   - **Summary:** typed tables, record convert

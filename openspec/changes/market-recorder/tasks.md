@@ -57,7 +57,7 @@ Target: slices 1 to 7.2 done before February 2027 (spring training).
 - [ ] 5.3 `verify-roundtrip` coverage for the journal tables: a count check per `ws_*` dataset that counts the matching
   frames in the journal with a plain JSON parse (independent of the normalizer) and compares with the stored rows.
   Done when `baseballpy verify-roundtrip kalshi polymarket` no longer lists the `ws_*` tables as skipped.
-- [ ] 6.1 Tests first and then the doc: `tests/test_market_time_join.py` replays a game journal and a market journal and
+- [x] 6.1 Tests first and then the doc: `tests/test_market_time_join.py` replays a game journal and a market journal and
   joins them by arrival time with a DuckDB `ASOF JOIN`; the clock check is logged; the SQL is in `docs/QUICKSTART.md`.
   Done when the test passes (R4 Done-when).
 - [x] 7.1 `baseballpy record markets` and `baseballpy record replay` (options: source, date, markets, out dir,

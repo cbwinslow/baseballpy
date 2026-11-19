@@ -279,6 +279,34 @@ cross_join = con.sql("""
 print(cross_join)
 ```
 
+### Joining a Live Game and a Live Market by Time
+
+`baseballpy live --jsonl games.jsonl` (the games) and `baseballpy record markets` (Polymarket and Kalshi) stamp
+every row with the same arrival clock, in microseconds since the epoch (UTC). The game table in the lake keeps only
+the feed's own times, so the arrival stamp (`received_utc`) comes from the JSONL file. Run
+`baseballpy record convert kalshi` first, then join with an `ASOF JOIN`: each game event gets the last market trade that arrived at or before it. `price_age_us` is how
+old that price was, and it is `NULL` when nothing had traded yet. The join is only fair when the clock check passed
+(`record markets` refuses to start otherwise and writes a `clock_check` audit row).
+
+<!-- BEGIN time-join-sql -->
+```sql
+SELECT
+    e.event_index,
+    t.yes_price_dollars,
+    e.received_utc - epoch_us(t.arrival_us) AS price_age_us
+FROM read_json_auto($jsonl) AS e
+ASOF LEFT JOIN (
+    SELECT * FROM kalshi_ws_trades WHERE market_ticker = $ticker
+) AS t
+    ON e.received_utc >= epoch_us(t.arrival_us)
+WHERE e.game_pk = $game_pk
+ORDER BY e.event_index
+```
+<!-- END time-join-sql -->
+
+Which market belongs to which game is a separate question (the `game_index` of mlbpy answers it); this query takes
+the ticker as given.
+
 ### Ingesting Statcast Pitches Directly into DuckDB
 ```python
 import baseballpy as bp

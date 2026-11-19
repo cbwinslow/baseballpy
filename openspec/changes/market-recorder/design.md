@@ -229,3 +229,13 @@ journal first because everything else sits on them.
   Decisions: the provider time column is `provider_ts_ms` (epoch milliseconds, int64) in every table, not text as first drafted. Known limits: Kalshi `yes_dollars_fp`/`no_dollars_fp` level lists
   (seen in the probe, absent in the one empty snapshot we kept) stay in `_extras` until a real non-empty snapshot is stored as a fixture; unknown keys inside a Polymarket book level are not kept
   (the whole frame is still in the journal); `verify-roundtrip` coverage is task 5.3 (B-513); the whole journal is still read into memory before chunking (about 12 MB per minute at the probed rate; revisit with the one-hour run).
+- Slice 6.1 (2026-11-19): `tests/test_market_time_join.py` and the "Joining a Live Game and a Live Market by Time" section of `docs/QUICKSTART.md`
+  (the test runs the SQL that is in the doc, between two markers, so they cannot drift apart). A small game (`baseballpy live --jsonl` lines) and a Kalshi market journal with known arrival
+  times are joined with a DuckDB `ASOF LEFT JOIN`: one row per game event, the last trade at or before it, its exact age in microseconds, and `NULL` before the first trade. **Found:** the lake table
+  `game_live_events` keeps only the feed's own times (`start_time`, `end_time`); our arrival stamp `received_utc` is in the `--jsonl` file and in the journal but is not a column of the table,
+  because the table shares the schema of the finished-game table. The doc therefore joins from the JSONL file. Candidate follow-up: a `received_utc` column on the live table (needs a schema change and an ADR).
+  **A finished game as a backtest (provider clocks, one game, a sample and not a result):** Phillies at Mets, 20 Sep 2026 (gamePk 823570): MLB gives 79 plays with end times and 528 time-stamped feed updates;
+  Kalshi still serves all 5,782 trades of the home market (1.3 a minute over the 3 days it was open). Joined by time, the price moved on average 4.6 cents in the 30 seconds *before* the recorded end of a scoring play
+  (1.0 cent for other plays), so the market was ahead of MLB's play-end stamp; the last pitch's end time equals the play end time in this feed. Needs many games and the feed's real arrival time (task 7.3) before it means anything.
+  Research on how others do this: Betfair records the real stream and replays the files (flumine simulation, PRO files); PredictionMarketBench replays recorded Kalshi books and trades; hftbacktest and NautilusTrader replay by exchange time
+  with modelled latency; Polymarket keeps no old order books and Kalshi none for books, so a book replay needs our own recording. The test clock also confirmed on 2026-11-19: the Windows clock is now within 10 ms.
