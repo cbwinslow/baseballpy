@@ -18,17 +18,17 @@ This board coordinates parallel and multi-session AI agents (Claude Code, Gemini
 
 ## Active Checkouts (Locked — Do Not Disturb)
 
-- **Task:** B-492
-  - **Agent:** claude
-  - **Claimed At:** 2026-11-19 01:27 UTC
-  - **Locked Areas:**
-    - `src/baseballpy/core/recorder.py`
-    - `tests/test_market_recorder.py`
-  - **Status:** market-recorder 4.1 recorder tests
-
 ---
 
 ## Recent Completed Handoffs
+
+- **2026-11-19 02:18 UTC [blain]:**
+  - **Tasks:** `B-493`.
+  - **Summary:** market-recorder 4.2 Polymarket recorder, live smoke ok
+
+- **2026-11-19 02:18 UTC [blain]:**
+  - **Tasks:** `B-492`.
+  - **Summary:** market-recorder 4.1 engine and tests
 
 - **2026-11-19 01:23 UTC [blain]:**
   - **Tasks:** `B-490`.

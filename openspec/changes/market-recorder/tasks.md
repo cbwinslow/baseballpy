@@ -44,7 +44,7 @@ Target: slices 1 to 7.2 done before February 2027 (spring training).
   a bad message goes to quarantine and stays in the journal; a full queue slows the reader and drops nothing; `Ctrl-C`
   flushes; only allowlisted messages are ever sent; no key, key id or signature appears in any file written; no
   module imports an order route). Done when the tests fail for the missing recorder.
-- [ ] 4.2 Polymarket recorder: market channel and sports channel, subscription planner from the lake catalog plus a REST
+- [x] 4.2 Polymarket recorder: market channel and sports channel, subscription planner from the lake catalog plus a REST
   refresh, `PING` loop, REST book snapshot after a reconnect. Done when the Polymarket part of 4.1 passes.
 - [ ] 4.3 Kalshi recorder: signed handshake from `signing.py`, `ticker`, `trade` and order-book channels as the key
   allows, sequence-gap resync. Done when the Kalshi part of 4.1 passes (after 2.2).

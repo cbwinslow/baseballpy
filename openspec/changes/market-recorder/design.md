@@ -193,3 +193,10 @@ journal first because everything else sits on them.
   stop raced the connect; a quiet protocol-ping socket killed by the silence watchdog (the limit is now optional); a frame received together with stop
   was dropped; wrong gap stamps after heartbeats; the backoff reset by frames that fail the check. Stable over three repeated runs.
   The ForbiddenSend rule (fail closed: the default allowlist denies everything) and "no secret anywhere" are tested.
+- Slice 4.2 (2026-11-18): `sources/polymarket/ws.py` (market and sports `SocketSpec`s, allowlist, frame checks, REST book snapshot, planner
+  `select_tokens` and `fetch_open_events`) written by Gemini 4 Hydrogen, reviewed read-only by Gemini 4 Hydrogen; fixes: one socket holds at most the
+  verified 500 tokens (`market_specs` shards), snapshot bodies are validated and a REST outage does not stop the socket, tz-aware planner window,
+  stricter allowlist, bounded snapshot worker pool, more recorder-level tests. **Live smoke (real Polymarket, 45 s, 30 busy tokens plus sports):**
+  3,751 market messages and 49 sports messages, 9 frames sent (1 subscribe, 8 `PING`), 0 quarantined, stamps non-decreasing, journals 1.5 MB
+  (market) and 11 KB (sports). Known limit: on a reconnect the snapshot requests run before reading resumes (fine at tens of tokens; revisit if a
+  night with hundreds of tokens shows a dropped socket).
