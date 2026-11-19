@@ -1,17 +1,14 @@
 """core/ws.py (ADR 146): the thin websocket layer, tested against an in-process server on localhost."""
 
-import asyncio
-
 import pytest
 from websockets.asyncio.server import ServerConnection, serve
 
 from baseballpy.core.ws import (
     TEXT_PING,
     TEXT_PONG,
-    ConnectionClosed,
     message_bytes,
     open_socket,
-    reconnecting_sockets,
+    reconnect_delays,
     send_text,
 )
 
@@ -40,29 +37,9 @@ async def test_a_text_ping_gets_a_text_pong_and_messages_arrive_as_sent() -> Non
             assert message_bytes(await socket.recv()) == b'{"a":1}'
 
 
-@pytest.mark.asyncio
-async def test_reconnecting_sockets_gives_a_fresh_socket_after_a_drop() -> None:
-    connections = 0
-
-    async def handler(connection: ServerConnection) -> None:
-        nonlocal connections
-        connections += 1
-        await connection.send(f"hello {connections}")
-        if connections == 1:
-            await connection.close(code=1011)  # the server drops the first connection
-        else:
-            await asyncio.sleep(5)
-
-    async with serve(handler, "127.0.0.1", 0) as server:
-        port = server.sockets[0].getsockname()[1]
-        seen: list[str] = []
-        async with asyncio.timeout(20):
-            async for socket in reconnecting_sockets(f"ws://127.0.0.1:{port}"):
-                try:
-                    async for message in socket:
-                        seen.append(str(message))
-                except ConnectionClosed:
-                    continue
-                if len(seen) >= 2:
-                    break
-        assert seen[:2] == ["hello 1", "hello 2"]
+def test_reconnect_delays_start_short_and_stay_below_the_maximum() -> None:
+    delays = reconnect_delays(0.5, 4.0)
+    first = [next(delays) for _ in range(12)]
+    assert all(0.0 < d <= 4.0 for d in first)
+    assert first[-1] > first[0] or first[0] == 4.0  # it grows to the maximum
+    assert next(reconnect_delays(0.5, 30.0)) < 5.0  # a fresh generator starts short again

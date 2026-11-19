@@ -555,3 +555,18 @@ def test_an_append_flushes_a_record_that_has_waited_longer_than_max_age(tmp_path
     writer.append("ticker", b"new")
     assert writer.pending == 0
     assert [r.payload for r in read_market_journal(writer.path)[0]][-2:] == [b"old", b"new"]
+
+
+def test_auto_flush_false_never_touches_the_disk_on_append(tmp_path: Path) -> None:
+    writer = MarketJournalWriter(
+        LakeConfig(home=tmp_path),
+        "kalshi",
+        clock=FakeClock(step_us=1),
+        max_messages=2,
+        auto_flush=False,
+    )
+    for i in range(5):
+        writer.append("ticker", str(i).encode())
+    assert writer.pending == 5 and len(read_market_journal(writer.path)[0]) == 1  # the header only
+    writer.flush()
+    assert writer.pending == 0 and len(read_market_journal(writer.path)[0]) == 6

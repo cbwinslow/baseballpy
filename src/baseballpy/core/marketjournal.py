@@ -251,6 +251,7 @@ class MarketJournalWriter:
         connection_id: str | None = None,
         max_messages: int = DEFAULT_MAX_MESSAGES,
         max_age_us: int = DEFAULT_MAX_AGE_US,
+        auto_flush: bool = True,
         header: Mapping[str, Any] | None = None,
     ) -> None:
         if max_messages <= 0:
@@ -267,6 +268,7 @@ class MarketJournalWriter:
         self._io_lock = threading.Lock()  # the disk: one flush at a time, in order
         self._pending: list[tuple[int, bytes]] = []
         self._pending_bytes = 0
+        self._auto_flush = auto_flush
         self._closed = False
 
         if connection_id is None:
@@ -354,7 +356,8 @@ class MarketJournalWriter:
         The stamp and the sequence number are taken under one lock, so they rise together even with several
         callers. The record is flushed at once when ``max_messages`` or ``MAX_PENDING_BYTES`` is reached, or when
         the oldest pending record is ``max_age_us`` old; a quiet socket is flushed by :meth:`flush_if_due`,
-        which the recorder calls on a short timer.
+        which the recorder calls on a short timer. With ``auto_flush=False`` an append never touches the disk (an
+        asyncio caller flushes from a worker thread with :meth:`flush`).
         """
         if kind not in _KIND_TO_BYTE:
             raise ValueError(f"unknown market journal record kind {kind!r}")
@@ -382,7 +385,7 @@ class MarketJournalWriter:
                 or self._pending_bytes >= MAX_PENDING_BYTES
                 or arrival_us - self._pending[0][0] >= self._max_age_us
             )
-        if due:
+        if due and self._auto_flush:
             self._flush()
         return record
 

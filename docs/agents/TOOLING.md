@@ -19,7 +19,7 @@ something a designated tool does is a defect, even if its tests pass. This file 
 | Need | Use | Notes / where it lives | Do not |
 |---|---|---|---|
 | HTTP, retries, rate limits, User-Agent | `httpx` + `tenacity` + `aiolimiter` through `core/http.py::HttpClient` | one client, per-host limits, HTTP/2 | import `httpx`, `requests`, `urllib.request` or `aiohttp` anywhere else; sleep/retry by hand |
-| Websockets (market feeds) | `websockets` through `core/ws.py` | one thin module; reconnect backoff and jitter come from the library (`async for socket in reconnecting_sockets(...)`); journal first (`core/marketjournal.py`) | import `websockets`, `aiohttp` or `httpx-ws` anywhere else; hand-write a retry or backoff loop |
+| Websockets (market feeds) | `websockets` through `core/ws.py` | one thin module; reconnect backoff and jitter come from the library (`websockets` `backoff`) (`core.ws.reconnect_delays()`); journal first (`core/marketjournal.py`) | import `websockets`, `aiohttp` or `httpx-ws` anywhere else; hand-write a retry or backoff loop |
 | Typed tabular interchange | `pyarrow` (`pa.Table`, `RecordBatchReader`) | strict schemas, `safe=True` casts | pass `dict` rows or pandas frames between layers |
 | CSV / JSON-lines / Parquet parsing | `pyarrow.csv`, `pyarrow.json`, `pyarrow.parquet`, or `polars.scan_*` | stream, project and cast in the engine | loop `csv.reader` rows in Python for bulk data |
 | Large JSON payloads | `msgspec` (decode into `Struct`/typed dict) | `core/http.py`, `core/audit.py`, `stream.py` | `json.loads` on multi-MB responses in new code |

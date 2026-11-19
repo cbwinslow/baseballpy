@@ -1,8 +1,7 @@
 """The only module that imports ``websockets`` (ADR 146), like ``core/http.py`` for ``httpx``.
 
-It is a thin layer: open a socket (or an endless sequence of sockets that reconnect with the library's own
-exponential backoff and jitter, so there is no hand-written retry code), send text, and turn what arrives into the
-exact bytes the journal stores. The recorder (``baseballpy record``) owns the policy: what to subscribe to, when a
+It is a thin layer: open a socket, give the library's own exponential backoff with jitter for reconnects (no
+hand-written delay maths), send text, and turn what arrives into the exact bytes the journal stores. The recorder (``baseballpy record``) owns the policy: what to subscribe to, when a
 silent socket is dead, what to write on a gap.
 
 Two keepalive styles exist and the caller chooses: protocol pings (``protocol_ping=True``; the library answers the
@@ -10,11 +9,12 @@ server's pings by itself and sends its own) and the text ``PING`` that Polymarke
 then the caller sends :data:`TEXT_PING` and reads :data:`TEXT_PONG`).
 """
 
-from collections.abc import Mapping
+from collections.abc import Generator, Mapping
 from typing import Any
 
 from websockets.asyncio.client import ClientConnection as Socket
 from websockets.asyncio.client import connect
+from websockets.client import backoff
 from websockets.exceptions import ConnectionClosed, InvalidHandshake, WebSocketException
 
 #: Polymarket's text keepalive
@@ -52,20 +52,12 @@ def open_socket(
     return connect(url, **_options(headers, protocol_ping, open_timeout_s))
 
 
-def reconnecting_sockets(
-    url: str,
-    *,
-    headers: Mapping[str, str] | None = None,
-    protocol_ping: bool = True,
-    open_timeout_s: float = OPEN_TIMEOUT_S,
-) -> connect:
-    """Endless connections: ``async for socket in reconnecting_sockets(url)`` gives a fresh socket after each drop.
+def reconnect_delays(initial_s: float = 0.5, maximum_s: float = 30.0) -> Generator[float]:
+    """Seconds to wait before each reconnect attempt: the library's exponential backoff with jitter.
 
-    The library waits between attempts with exponential backoff and jitter. The loop body must handle
-    :class:`ConnectionClosed` (and ``continue``); a handshake error that cannot get better (for example a refused
-    key) is raised out of the loop.
+    A fresh generator starts again at the short delay, so the caller makes a new one after a connection that worked.
     """
-    return connect(url, **_options(headers, protocol_ping, open_timeout_s))
+    return backoff(initial_delay=initial_s, min_delay=initial_s, max_delay=maximum_s)
 
 
 def message_bytes(message: str | bytes) -> bytes:
@@ -88,6 +80,6 @@ __all__ = [
     "WebSocketException",
     "message_bytes",
     "open_socket",
-    "reconnecting_sockets",
+    "reconnect_delays",
     "send_text",
 ]

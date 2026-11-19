@@ -184,5 +184,12 @@ journal first because everything else sits on them.
   ends the replay instead of allocating it); a new journal file is created exclusively (`xb`). Known and accepted: `read_market_journal`
   reads a file whole (fine for one connection's journal per day at about 4 MB a minute; a streaming reader is a task if a replay of a very busy
   day needs it).
-- Reconnect policy: the `websockets` library's own exponential backoff with jitter (`async for socket in reconnecting_sockets(...)`), so no
+- Reconnect policy: the `websockets` library's own exponential backoff with jitter (`core.ws.reconnect_delays()`), so no
   hand-written retry loop; `core/ws.py` is the only importer (architecture test).
+- Slice 4.1 (2026-11-18): generic engine `core/recorder.py` (no provider names; `SocketSpec` carries everything provider-specific) and its tests were
+  written by Gemini 4 Hydrogen (tests first, then code, 17 of 17 green first time), then reviewed read-only by Gemini 4 Hydrogen. The review found
+  and these were fixed with tests (`tests/test_market_recorder_hardening.py`): a failing send or flush inside the task group escaped the reconnect
+  handler and would have stopped every socket; a leaked recv task; a close that could skip the final flush on a second cancel; a socket leaked when
+  stop raced the connect; a quiet protocol-ping socket killed by the silence watchdog (the limit is now optional); a frame received together with stop
+  was dropped; wrong gap stamps after heartbeats; the backoff reset by frames that fail the check. Stable over three repeated runs.
+  The ForbiddenSend rule (fail closed: the default allowlist denies everything) and "no secret anywhere" are tested.

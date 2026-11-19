@@ -39,7 +39,7 @@ Target: slices 1 to 7.2 done before February 2027 (spring training).
   the market journal writer and reader on the `core/responselog.py` container, the dependency with its `TOOLING.md`
   row and `docs/references/websockets.txt`, the architecture test rule for `websockets`. Done when 3.1 passes,
   `uv lock` is updated and `tests/test_architecture.py` passes.
-- [ ] 4.1 Tests first: `tests/test_market_recorder.py` against an in-process fake server (reconnect after a drop gets a
+- [x] 4.1 Tests first: `tests/test_market_recorder.py` against an in-process fake server (reconnect after a drop gets a
   new connection id and a gap marker; silence triggers the watchdog; a sequence gap triggers resubscribe and a marker;
   a bad message goes to quarantine and stays in the journal; a full queue slows the reader and drops nothing; `Ctrl-C`
   flushes; only allowlisted messages are ever sent; no key, key id or signature appears in any file written; no
