@@ -225,7 +225,24 @@ def _coerce_value(raw: Any, target: pa.DataType, column_name: str) -> Any:
         return None
     if isinstance(target, pa.ListType) and isinstance(target.value_type, pa.StructType):
         return _coerce_struct_list(raw, target.value_type, column_name)
+    if isinstance(target, pa.ListType) and pa.types.is_string(target.value_type):
+        return _coerce_string_list(raw, column_name)
     raise _RowCoercionError(column_name, f"unsupported column type {target}")
+
+
+def _coerce_string_list(raw: Any, column_name: str) -> list[str]:
+    """Coerce a JSON list of strings (token ids, outcome names, tags) into a list of text values."""
+    if not isinstance(raw, list):
+        raise _RowCoercionError(
+            column_name, f"expected list for {column_name}, got {type(raw).__name__}"
+        )
+    for element in raw:
+        if not isinstance(element, str):
+            raise _RowCoercionError(
+                column_name,
+                f"expected string element in {column_name}, got {type(element).__name__}",
+            )
+    return list(raw)
 
 
 def _coerce_struct_list(

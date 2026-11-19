@@ -60,6 +60,8 @@
 Evidence: `docs/kalshi_ws_probe.json`, `scripts/probe_kalshi_ws.py` (runs with the owner's key from the environment; prints and saves no key, signature or header),
 real messages in `tests/fixtures/market_ws/kalshi_examples.jsonl`.
 
+**Official spec and the lifecycle channel (2026-11-19, task market-recorder 5.4, ADR 150).** Kalshi publishes the websocket as `https://docs.kalshi.com/asyncapi.yaml`; a test compares its field lists with our columns (`tests/test_market_spec_contract.py`). The public channel `market_lifecycle_v2` (market created, activated, deactivated, close date updated, determined, settled) takes **no ticker list**: it carries every market on Kalshi, so one extra socket (`kalshi-lifecycle`) is recorded and its table `ws_market_lifecycle` holds all of them; filter by `market_ticker`. Times are Unix seconds as sent; `additional_metadata` and `price_ranges` stay in `_extras`. The other frames of that channel (`market_metadata_updated`, event creation and fee updates) stay in the journal for now.
+
 - **Socket** `wss://api.elections.kalshi.com/trade-api/ws/v2`. The handshake is signed like a REST call (`KalshiSigner.headers("GET", "/trade-api/ws/v2")`, three `KALSHI-ACCESS-*` headers); it was accepted.
 - **Commands used** (read-only): `{"id": n, "cmd": "subscribe", "params": {"channels": [...], "market_tickers": [...]}}` answered by `{"type": "subscribed", "id", "msg": {"channel", "sid"}}`;
   `{"id": n, "cmd": "list_subscriptions"}` answered by `{"type": "ok", "id", "msg": [{"channel", "sid"}]}`. `unsubscribe` and `update_subscription` are named in Kalshi's reference but were not sent by the probe.
@@ -399,3 +401,37 @@ Kalshi websocket trade executions (price, size, taker side, block flag).
 | `_extras` | string | yes | — | Upstream fields without a typed column, as JSON (schema-drift safety net). (authored) |
 
 <!-- END GENERATED:kalshi.ws_trades -->
+
+<!-- BEGIN GENERATED:kalshi.ws_market_lifecycle -->
+### Dataset: ws_market_lifecycle
+
+Kalshi websocket market lifecycle events (created, activated, closed, determined, settled) for all markets.
+
+- **View:** `kalshi_ws_market_lifecycle`
+- **Processed path:** `processed/kalshi/ws_market_lifecycle/part-<chunk>.parquet`
+- **Partitioning:** none (flat)
+- **Key:** `connection_id`, `conn_seq`, `row_index`
+
+| Column | Type | Nullable | Upstream name | Description |
+| --- | --- | --- | --- | --- |
+| `arrival_us` | timestamp[us, tz=UTC] | yes | — | TODO |
+| `connection_id` | string | yes | — | TODO |
+| `conn_seq` | int64 | yes | — | TODO |
+| `provider_ts_ms` | int64 | yes | — | TODO |
+| `row_index` | int32 | yes | — | TODO |
+| `sid` | int64 | yes | — | TODO |
+| `seq` | int64 | yes | — | TODO |
+| `sending_ts_ms` | int64 | yes | — | TODO |
+| `market_ticker` | string | yes | — | TODO |
+| `event_type` | string | yes | — | TODO |
+| `exchange_index` | int64 | yes | — | TODO |
+| `open_ts` | int64 | yes | — | TODO |
+| `close_ts` | int64 | yes | — | TODO |
+| `determination_ts` | int64 | yes | — | TODO |
+| `settled_ts` | int64 | yes | — | TODO |
+| `result` | string | yes | — | TODO |
+| `settlement_value` | double | yes | — | TODO |
+| `is_deactivated` | bool | yes | — | TODO |
+| `_extras` | string | yes | — | Upstream fields without a typed column, as JSON (schema-drift safety net). (authored) |
+
+<!-- END GENERATED:kalshi.ws_market_lifecycle -->

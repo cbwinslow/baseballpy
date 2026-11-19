@@ -231,13 +231,23 @@ def test_kalshi_specs_build_shards_validate_and_call_signer_fresh() -> None:
     assert SOURCE == "kalshi"
     assert WS_PATH == "/trade-api/ws/v2"
     assert WS_URL == "wss://api.elections.kalshi.com/trade-api/ws/v2"
-    assert CHANNELS == {"ticker": "ticker", "trade": "trade", "book": "orderbook_delta"}
+    assert CHANNELS == {
+        "ticker": "ticker",
+        "trade": "trade",
+        "book": "orderbook_delta",
+        "lifecycle": "market_lifecycle_v2",
+    }
     assert DEFAULT_MAX_TICKERS_PER_SOCKET == 100
 
     signer = _FakeSigner("FAKEKEY-1", "FAKESIG")
     specs = kalshi_specs(["T1", "T2", "T1"], signer)
-    assert [s.name for s in specs] == ["kalshi-ticker", "kalshi-trade", "kalshi-book"]
-    assert [s.channel for s in specs] == ["ticker", "trade", "book"]
+    assert [s.name for s in specs] == [
+        "kalshi-ticker",
+        "kalshi-trade",
+        "kalshi-book",
+        "kalshi-lifecycle",
+    ]
+    assert [s.channel for s in specs] == ["ticker", "trade", "book", "lifecycle"]
     assert all(s.source == "kalshi" for s in specs)
     assert all(s.url == WS_URL for s in specs)
     assert [list(s.subscribe()) for s in specs] == [
@@ -248,6 +258,8 @@ def test_kalshi_specs_build_shards_validate_and_call_signer_fresh() -> None:
         [
             '{"id":1,"cmd":"subscribe","params":{"channels":["orderbook_delta"],"market_tickers":["T1","T2"]}}'
         ],
+        # a global channel: every market, no ticker list (official spec: a ticker filter is not supported)
+        ['{"id":1,"cmd":"subscribe","params":{"channels":["market_lifecycle_v2"]}}'],
     ]
     assert all(s.allow_send(frame) for s in specs for frame in s.subscribe())
 
@@ -274,7 +286,7 @@ def test_kalshi_specs_build_shards_validate_and_call_signer_fresh() -> None:
 
     many_tickers = [f"KXMLB-{i:03d}" for i in range(250)]
     sharded = kalshi_specs(many_tickers, signer, max_tickers_per_socket=100)
-    assert len(sharded) == 9
+    assert len(sharded) == 10
     assert [s.name for s in sharded] == [
         "kalshi-ticker-0",
         "kalshi-ticker-1",
@@ -285,6 +297,7 @@ def test_kalshi_specs_build_shards_validate_and_call_signer_fresh() -> None:
         "kalshi-book-0",
         "kalshi-book-1",
         "kalshi-book-2",
+        "kalshi-lifecycle",
     ]
     assert [s.channel for s in sharded] == [
         "ticker",
@@ -296,12 +309,22 @@ def test_kalshi_specs_build_shards_validate_and_call_signer_fresh() -> None:
         "book",
         "book",
         "book",
+        "lifecycle",
     ]
     ticker_subs = [json.loads(s.subscribe()[0])["params"]["market_tickers"] for s in sharded[:3]]
     assert ticker_subs == [many_tickers[:100], many_tickers[100:200], many_tickers[200:]]
     assert all(s.allow_send(frame) for s in sharded for frame in s.subscribe())
 
     assert kalshi_specs([], signer) == []  # nothing to follow: no socket
+    only_lifecycle = kalshi_specs(["T1"], signer, kinds=("lifecycle",))
+    assert [spec.name for spec in only_lifecycle] == ["kalshi-lifecycle"]
+    # the global channel is the only one allowed without tickers, and it is never allowed with an empty list
+    assert allow_kalshi_send(
+        '{"id":1,"cmd":"subscribe","params":{"channels":["market_lifecycle_v2"]}}'
+    )
+    assert not allow_kalshi_send('{"id":1,"cmd":"subscribe","params":{"channels":["ticker"]}}')
+    assert not allow_kalshi_send('{"id":1,"cmd":"subscribe","params":{"channels":["fill"]}}')
+    assert not allow_kalshi_send('{"id":1,"cmd":"subscribe","params":{"channels":[]}}')
     with pytest.raises(ValueError, match="padded"):
         kalshi_specs(["T1", " T2 "], signer)
     with pytest.raises(ValueError, match="blank"):
@@ -714,3 +737,15 @@ def test_update_subscription_and_id_rules_are_strict() -> None:
     assert not allow_kalshi_send(frame("list_subscriptions", None, id_=-3))
     sub = {"channels": ["ticker"], "market_tickers": [" T1 "]}
     assert not allow_kalshi_send(frame("subscribe", sub))
+
+
+def test_allow_list_never_raises_on_odd_channel_items_and_lifecycle_seq_is_tracked() -> None:
+    for bad in ("[{}]", "[[]]", "[1]", "[null]", "[true]", "[]", '"market_lifecycle_v2"', "{}"):
+        frame = f'{{"id":1,"cmd":"subscribe","params":{{"channels":{bad}}}}}'
+        assert allow_kalshi_send(frame) is False, frame
+    # the market lifecycle and event lifecycle frames share one gapless seq per sid (checked on a real journal)
+    for frame_type in ("market_lifecycle_v2", "event_lifecycle"):
+        payload = json.dumps({"type": frame_type, "sid": 1, "seq": 7, "msg": {}}).encode("utf-8")
+        assert kalshi_sequence(payload) == 7
+    with pytest.raises(ValueError, match="seq"):
+        kalshi_sequence(b'{"type":"market_lifecycle_v2","sid":1,"msg":{}}')

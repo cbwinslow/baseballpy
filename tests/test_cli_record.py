@@ -608,3 +608,29 @@ def test_record_convert_writes_tables_syncs_views_and_rejects_odd_dates(
 
     bad = runner.invoke(cli_app, ["record", "convert", "--date", "20261118"])
     assert bad.exit_code == 2
+
+
+def test_kalshi_item_counts_follow_the_sockets_not_the_number_of_shards() -> None:
+    from baseballpy.cli_record import _assign_kalshi_counts
+    from baseballpy.sources.kalshi.ws import kalshi_specs
+
+    class _Signer:
+        def headers(self, method: str, url: str) -> dict[str, str]:
+            return {}
+
+    tickers = [f"KXMLB-{i:03d}" for i in range(250)]
+    specs = kalshi_specs(tickers, _Signer())  # 3 shards x 3 channels + 1 global lifecycle socket
+    counts: dict[str, int] = {}
+    _assign_kalshi_counts(specs, tickers, counts)
+    assert counts["kalshi-ticker-0"] == 100 and counts["kalshi-ticker-2"] == 50
+    assert counts["kalshi-book-1"] == 100 and counts["kalshi-trade-2"] == 50
+    assert counts["kalshi-lifecycle"] == 0  # every market, no ticker list
+    one = kalshi_specs(tickers[:5], _Signer())
+    counts = {}
+    _assign_kalshi_counts(one, tickers[:5], counts)
+    assert counts == {
+        "kalshi-ticker": 5,
+        "kalshi-trade": 5,
+        "kalshi-book": 5,
+        "kalshi-lifecycle": 0,
+    }

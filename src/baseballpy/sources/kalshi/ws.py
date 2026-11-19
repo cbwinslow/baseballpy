@@ -30,7 +30,15 @@ CHANNELS: dict[str, str] = {
     "ticker": "ticker",
     "trade": "trade",
     "book": "orderbook_delta",
+    "lifecycle": "market_lifecycle_v2",
 }
+
+#: channels that take no ``market_tickers`` (they carry every market; the official spec says a ticker filter is not supported)
+GLOBAL_KINDS: frozenset[str] = frozenset({"lifecycle"})
+DEFAULT_KINDS: tuple[str, ...] = ("ticker", "trade", "book", "lifecycle")
+_GLOBAL_CHANNELS = frozenset(CHANNELS[kind] for kind in GLOBAL_KINDS)
+#: frame types that carry a gapless ``seq`` per ``sid`` (``market_lifecycle_v2`` and ``event_lifecycle`` share one counter)
+_SEQUENCED_TYPES = frozenset({"trade", "market_lifecycle_v2", "event_lifecycle"})
 
 DEFAULT_MAX_TICKERS_PER_SOCKET = 100
 MARKET_LOOKBACK_HOURS = 12.0
@@ -80,6 +88,13 @@ def _is_non_blank_str_list(value: object, *, non_empty: bool = True) -> bool:
 
 def _valid_subscribe_params(params: object) -> bool:
     """Validate ``subscribe`` command parameters."""
+    if isinstance(params, dict) and set(params) == {"channels"}:
+        channels_only = params["channels"]  # a global channel takes no tickers
+        return (
+            isinstance(channels_only, list)
+            and bool(channels_only)
+            and all(isinstance(item, str) and item in _GLOBAL_CHANNELS for item in channels_only)
+        )
     if not isinstance(params, dict) or set(params) != _ALLOWED_SUBSCRIBE_PARAMS:
         return False
     channels = params["channels"]
@@ -161,10 +176,10 @@ def check_kalshi_frame(payload: bytes) -> None:
 
 
 def kalshi_sequence(payload: bytes) -> int | None:
-    """Extract the integer ``seq`` from ``trade`` and ``orderbook_*`` frames, else ``None``."""
+    """Extract the integer ``seq`` from ``trade``, ``orderbook_*`` and lifecycle frames, else ``None``."""
     decoded = _decode_kalshi_frame(payload)
     frame_type = str(decoded["type"])
-    if frame_type == "trade" or frame_type.startswith("orderbook_"):
+    if frame_type in _SEQUENCED_TYPES or frame_type.startswith("orderbook_"):
         seq = decoded.get("seq")
         if not isinstance(seq, int) or isinstance(seq, bool):
             raise ValueError(f"kalshi {frame_type} frame missing integer 'seq'")
@@ -193,19 +208,15 @@ def _normalize_kinds(kinds: Sequence[str]) -> tuple[str, ...]:
     return deduped
 
 
-def _make_subscribe(channel: str, shard: tuple[str, ...]) -> Callable[[], tuple[str, ...]]:
-    """Build a zero-arg subscribe callback returning one compact JSON subscribe frame."""
-    frame = json.dumps(
-        {
-            "id": 1,
-            "cmd": "subscribe",
-            "params": {
-                "channels": [channel],
-                "market_tickers": list(shard),
-            },
-        },
-        separators=(",", ":"),
-    )
+def _make_subscribe(channel: str, shard: tuple[str, ...] | None) -> Callable[[], tuple[str, ...]]:
+    """Build a zero-arg subscribe callback returning one compact JSON subscribe frame.
+
+    ``shard`` is ``None`` for a global channel (no ``market_tickers``).
+    """
+    params: dict[str, Any] = {"channels": [channel]}
+    if shard is not None:
+        params["market_tickers"] = list(shard)
+    frame = json.dumps({"id": 1, "cmd": "subscribe", "params": params}, separators=(",", ":"))
 
     def _subscribe() -> tuple[str, ...]:
         return (frame,)
@@ -217,7 +228,7 @@ def kalshi_specs(
     tickers: Sequence[str],
     signer: HeaderSigner,
     *,
-    kinds: Sequence[str] = ("ticker", "trade", "book"),
+    kinds: Sequence[str] = DEFAULT_KINDS,
     max_tickers_per_socket: int = DEFAULT_MAX_TICKERS_PER_SOCKET,
     url: str = WS_URL,
 ) -> list[SocketSpec]:
@@ -240,15 +251,23 @@ def kalshi_specs(
     specs: list[SocketSpec] = []
     for kind in frozen_kinds:
         kalshi_channel = CHANNELS[kind]
-        for index, shard in enumerate(shards):
-            name = f"{SOURCE}-{kind}" if len(shards) == 1 else f"{SOURCE}-{kind}-{index}"
+        # a global channel is one socket for all markets; the others get one socket per ticker shard
+        plan: list[tuple[str, tuple[str, ...] | None]] = (
+            [(f"{SOURCE}-{kind}", None)]
+            if kind in GLOBAL_KINDS
+            else [
+                (f"{SOURCE}-{kind}" if len(shards) == 1 else f"{SOURCE}-{kind}-{index}", shard)
+                for index, shard in enumerate(shards)
+            ]
+        )
+        for name, shard_or_none in plan:
             specs.append(
                 SocketSpec(
                     name=name,
                     source=SOURCE,
                     channel=kind,
                     url=url,
-                    subscribe=_make_subscribe(kalshi_channel, shard),
+                    subscribe=_make_subscribe(kalshi_channel, shard_or_none),
                     allow_send=allow_kalshi_send,
                     headers=lambda: signer.headers("GET", WS_PATH),
                     protocol_ping=True,
@@ -384,8 +403,10 @@ async def fetch_open_markets(
 
 __all__ = [
     "CHANNELS",
+    "DEFAULT_KINDS",
     "DEFAULT_MARKET_PAGES",
     "DEFAULT_MAX_TICKERS_PER_SOCKET",
+    "GLOBAL_KINDS",
     "MARKET_LOOKBACK_HOURS",
     "SOURCE",
     "WS_PATH",

@@ -4,14 +4,14 @@ This document provides an exhaustive catalog of all baseball datasets across the
 ecosystem, comparing `baseballpy` against `pybaseball`, `baseballr`, `MLB-StatsAPI`, and the
 official MLB OpenAPI specification.
 
-- **Total Registered Datasets in baseballpy:** 558
+- **Total Registered Datasets in baseballpy:** 563
 - **MLB Stats API:** 404 datasets across 65 API routes
 - **Statcast (Baseball Savant):** 50 datasets (MLB pitches, Minor League pitches, 36 leaderboards)
 - **Retrosheet:** 43 datasets (PBP events, game logs, boxscores, rosters)
 - **Lahman Database:** 27 datasets (complete historical database 1871–present)
 - **Chadwick Bureau:** 4 datasets (universal player ID crosswalk)
-- **Kalshi:** 9 datasets (MLB prediction-market catalog)
-- **Polymarket:** 9 datasets (MLB prediction-market catalog and prices)
+- **Kalshi:** 10 datasets (MLB prediction-market catalog)
+- **Polymarket:** 13 datasets (MLB prediction-market catalog and prices)
 - **Baseball-Reference:** 2 datasets (WAR files)
 - **FanGraphs:** 10 datasets (private research files you supply)
 
@@ -631,7 +631,7 @@ or train any derived sabermetric metric without web scraping dependencies.
 | `umpires` | `retrosheet_umpires` | `season` | 4 | `umpire_id` | Umpires working each season (seasons/<year>/UMPIRES<year>.txt). |
 | `umpires0` | `retrosheet_umpires0` | `none` | 6 | `umpire_id` | Umpires with first and last game dates (biodata.zip umpires0.csv). |
 
-### KALSHI (9 datasets)
+### KALSHI (10 datasets)
 
 | Dataset Name | View Name | Partition | Columns | Primary Keys | Description |
 | :--- | :--- | :--- | :---: | :--- | :--- |
@@ -642,10 +642,11 @@ or train any derived sabermetric metric without web scraping dependencies.
 | `trades` | `kalshi_trades` | `none` | 11 | `trade_id` | Kalshi MLB trades (every fill of a market that traded: price, size, taker side). |
 | `ws_book_events` | `kalshi_ws_book_events` | `none` | 17 | `connection_id`, `conn_seq`, `row_index` | Kalshi websocket order-book snapshot and delta events. |
 | `ws_gaps` | `kalshi_ws_gaps` | `none` | 11 | `connection_id`, `conn_seq`, `row_index` | Kalshi websocket reconnect and sequence-gap markers recorded by the market recorder. |
+| `ws_market_lifecycle` | `kalshi_ws_market_lifecycle` | `none` | 19 | `connection_id`, `conn_seq`, `row_index` | Kalshi websocket market lifecycle events (created, activated, closed, determined, settled) for all markets. |
 | `ws_ticker` | `kalshi_ws_ticker` | `none` | 21 | `connection_id`, `conn_seq`, `row_index` | Kalshi websocket ticker updates (price, best bid/ask, volume, open interest). |
 | `ws_trades` | `kalshi_ws_trades` | `none` | 18 | `connection_id`, `conn_seq`, `row_index` | Kalshi websocket trade executions (price, size, taker side, block flag). |
 
-### POLYMARKET (9 datasets)
+### POLYMARKET (13 datasets)
 
 | Dataset Name | View Name | Partition | Columns | Primary Keys | Description |
 | :--- | :--- | :--- | :---: | :--- | :--- |
@@ -653,11 +654,15 @@ or train any derived sabermetric metric without web scraping dependencies.
 | `markets` | `polymarket_markets` | `none` | 120 | `id` | Polymarket MLB markets (one row per question, with its token ids and volume). |
 | `outcomes` | `polymarket_outcomes` | `none` | 7 | `market_id`, `outcome_index` | Polymarket MLB outcomes (one row per outcome token of a market: label, token id, last price). |
 | `prices` | `polymarket_prices` | `none` | 4 | `token_id`, `t` | Polymarket MLB hourly price history (one price per outcome token and hour). |
+| `ws_best_bid_ask` | `polymarket_ws_best_bid_ask` | `none` | 11 | `connection_id`, `conn_seq`, `row_index` | Polymarket CLOB websocket best bid and ask updates (needs the custom-feature subscribe flag). |
 | `ws_book_snapshots` | `polymarket_ws_book_snapshots` | `none` | 16 | `connection_id`, `conn_seq`, `row_index` | Polymarket CLOB full order-book snapshots from websocket frames and REST reconnect resyncs. |
 | `ws_gaps` | `polymarket_ws_gaps` | `none` | 11 | `connection_id`, `conn_seq`, `row_index` | Polymarket websocket reconnect gap markers recorded by the market recorder. |
 | `ws_last_trades` | `polymarket_ws_last_trades` | `none` | 13 | `connection_id`, `conn_seq`, `row_index` | Polymarket CLOB websocket last-trade-price events. |
+| `ws_market_resolved` | `polymarket_ws_market_resolved` | `none` | 17 | `connection_id`, `conn_seq`, `row_index` | Polymarket websocket market-resolution events with the winning token and outcome. |
+| `ws_new_markets` | `polymarket_ws_new_markets` | `none` | 29 | `connection_id`, `conn_seq`, `row_index` | Polymarket websocket new-market announcements (all markets, not only the subscribed tokens). |
 | `ws_price_changes` | `polymarket_ws_price_changes` | `none` | 14 | `connection_id`, `conn_seq`, `row_index` | Polymarket CLOB websocket price-level change events (one row per level update). |
 | `ws_sports` | `polymarket_ws_sports` | `none` | 17 | `connection_id`, `conn_seq`, `row_index` | Polymarket live sports-scores websocket updates. |
+| `ws_tick_size_changes` | `polymarket_ws_tick_size_changes` | `none` | 10 | `connection_id`, `conn_seq`, `row_index` | Polymarket CLOB websocket tick-size changes of a token. |
 
 ### BREF (2 datasets)
 

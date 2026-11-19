@@ -46,6 +46,8 @@
 Evidence: `docs/polymarket_ws_probe.json`, `scripts/probe_polymarket_ws.py` and `scripts/probe_polymarket_ws_limits.py`;
 real messages in `tests/fixtures/market_ws/`.
 
+**Official spec and the newer events (2026-11-19, task market-recorder 5.4, ADR 150).** Polymarket publishes the market channel as `https://docs.polymarket.com/asyncapi.json`; a test compares its field lists with our columns (`tests/test_market_spec_contract.py`). The subscribe frame sets `"custom_feature_enabled": true`, which makes the server also send `best_bid_ask`, `new_market` and `market_resolved` (checked live: without the flag none of them arrive). `tick_size_change` arrives without the flag. All four have a table (`ws_best_bid_ask`, `ws_tick_size_changes`, `ws_new_markets`, `ws_market_resolved`). `new_market` and `market_resolved` are **not limited to our tokens**: every new market on the exchange (for example every five-minute crypto market) is announced, so those two tables are mostly rows we did not ask for; filter by `tags` or `slug`. Real example frames: `tests/fixtures/market_ws/polymarket_custom_examples.jsonl` (two live, two from the spec).
+
 - **Market channel** `wss://ws-subscriptions-clob.polymarket.com/ws/market`: no key. Send one text frame
   `{"assets_ids": ["<token id>", ...], "type": "market"}`. Frames are JSON text; the first frame is a JSON **list** of `book`
   snapshots, later frames are single objects (or lists).
@@ -481,3 +483,130 @@ Polymarket live sports-scores websocket updates.
 | `_extras` | string | yes | — | Upstream fields without a typed column, as JSON (schema-drift safety net). (authored) |
 
 <!-- END GENERATED:polymarket.ws_sports -->
+
+<!-- BEGIN GENERATED:polymarket.ws_best_bid_ask -->
+### Dataset: ws_best_bid_ask
+
+Polymarket CLOB websocket best bid and ask updates (needs the custom-feature subscribe flag).
+
+- **View:** `polymarket_ws_best_bid_ask`
+- **Processed path:** `processed/polymarket/ws_best_bid_ask/part-<chunk>.parquet`
+- **Partitioning:** none (flat)
+- **Key:** `connection_id`, `conn_seq`, `row_index`
+
+| Column | Type | Nullable | Upstream name | Description |
+| --- | --- | --- | --- | --- |
+| `arrival_us` | timestamp[us, tz=UTC] | yes | — | TODO |
+| `connection_id` | string | yes | — | TODO |
+| `conn_seq` | int64 | yes | — | TODO |
+| `provider_ts_ms` | int64 | yes | — | TODO |
+| `row_index` | int32 | yes | — | TODO |
+| `market` | string | yes | — | TODO |
+| `asset_id` | string | yes | — | TODO |
+| `best_bid` | double | yes | — | TODO |
+| `best_ask` | double | yes | — | TODO |
+| `spread` | double | yes | — | TODO |
+| `_extras` | string | yes | — | Upstream fields without a typed column, as JSON (schema-drift safety net). (authored) |
+
+<!-- END GENERATED:polymarket.ws_best_bid_ask -->
+
+<!-- BEGIN GENERATED:polymarket.ws_market_resolved -->
+### Dataset: ws_market_resolved
+
+Polymarket websocket market-resolution events with the winning token and outcome.
+
+- **View:** `polymarket_ws_market_resolved`
+- **Processed path:** `processed/polymarket/ws_market_resolved/part-<chunk>.parquet`
+- **Partitioning:** none (flat)
+- **Key:** `connection_id`, `conn_seq`, `row_index`
+
+| Column | Type | Nullable | Upstream name | Description |
+| --- | --- | --- | --- | --- |
+| `arrival_us` | timestamp[us, tz=UTC] | yes | — | TODO |
+| `connection_id` | string | yes | — | TODO |
+| `conn_seq` | int64 | yes | — | TODO |
+| `provider_ts_ms` | int64 | yes | — | TODO |
+| `row_index` | int32 | yes | — | TODO |
+| `id` | string | yes | — | TODO |
+| `market` | string | yes | — | TODO |
+| `asset_ids` | list<item: string> | yes | — | TODO |
+| `winning_asset_id` | string | yes | — | TODO |
+| `winning_outcome` | string | yes | — | TODO |
+| `tags` | list<item: string> | yes | — | TODO |
+| `event_id` | string | yes | — | TODO |
+| `event_ticker` | string | yes | — | TODO |
+| `event_slug` | string | yes | — | TODO |
+| `event_title` | string | yes | — | TODO |
+| `event_description` | string | yes | — | TODO |
+| `_extras` | string | yes | — | Upstream fields without a typed column, as JSON (schema-drift safety net). (authored) |
+
+<!-- END GENERATED:polymarket.ws_market_resolved -->
+
+<!-- BEGIN GENERATED:polymarket.ws_new_markets -->
+### Dataset: ws_new_markets
+
+Polymarket websocket new-market announcements (all markets, not only the subscribed tokens).
+
+- **View:** `polymarket_ws_new_markets`
+- **Processed path:** `processed/polymarket/ws_new_markets/part-<chunk>.parquet`
+- **Partitioning:** none (flat)
+- **Key:** `connection_id`, `conn_seq`, `row_index`
+
+| Column | Type | Nullable | Upstream name | Description |
+| --- | --- | --- | --- | --- |
+| `arrival_us` | timestamp[us, tz=UTC] | yes | — | TODO |
+| `connection_id` | string | yes | — | TODO |
+| `conn_seq` | int64 | yes | — | TODO |
+| `provider_ts_ms` | int64 | yes | — | TODO |
+| `row_index` | int32 | yes | — | TODO |
+| `id` | string | yes | — | TODO |
+| `market` | string | yes | — | TODO |
+| `condition_id` | string | yes | — | TODO |
+| `question` | string | yes | — | TODO |
+| `slug` | string | yes | — | TODO |
+| `description` | string | yes | — | TODO |
+| `active` | bool | yes | — | TODO |
+| `asset_ids` | list<item: string> | yes | — | TODO |
+| `clob_token_ids` | list<item: string> | yes | — | TODO |
+| `outcomes` | list<item: string> | yes | — | TODO |
+| `tags` | list<item: string> | yes | — | TODO |
+| `sports_market_type` | string | yes | — | TODO |
+| `line` | double | yes | — | TODO |
+| `game_start_time` | string | yes | — | TODO |
+| `group_item_title` | string | yes | — | TODO |
+| `order_price_min_tick_size` | double | yes | — | TODO |
+| `taker_base_fee` | double | yes | — | TODO |
+| `fees_enabled` | bool | yes | — | TODO |
+| `event_id` | string | yes | — | TODO |
+| `event_ticker` | string | yes | — | TODO |
+| `event_slug` | string | yes | — | TODO |
+| `event_title` | string | yes | — | TODO |
+| `event_description` | string | yes | — | TODO |
+| `_extras` | string | yes | — | Upstream fields without a typed column, as JSON (schema-drift safety net). (authored) |
+
+<!-- END GENERATED:polymarket.ws_new_markets -->
+
+<!-- BEGIN GENERATED:polymarket.ws_tick_size_changes -->
+### Dataset: ws_tick_size_changes
+
+Polymarket CLOB websocket tick-size changes of a token.
+
+- **View:** `polymarket_ws_tick_size_changes`
+- **Processed path:** `processed/polymarket/ws_tick_size_changes/part-<chunk>.parquet`
+- **Partitioning:** none (flat)
+- **Key:** `connection_id`, `conn_seq`, `row_index`
+
+| Column | Type | Nullable | Upstream name | Description |
+| --- | --- | --- | --- | --- |
+| `arrival_us` | timestamp[us, tz=UTC] | yes | — | TODO |
+| `connection_id` | string | yes | — | TODO |
+| `conn_seq` | int64 | yes | — | TODO |
+| `provider_ts_ms` | int64 | yes | — | TODO |
+| `row_index` | int32 | yes | — | TODO |
+| `market` | string | yes | — | TODO |
+| `asset_id` | string | yes | — | TODO |
+| `old_tick_size` | double | yes | — | TODO |
+| `new_tick_size` | double | yes | — | TODO |
+| `_extras` | string | yes | — | Upstream fields without a typed column, as JSON (schema-drift safety net). (authored) |
+
+<!-- END GENERATED:polymarket.ws_tick_size_changes -->

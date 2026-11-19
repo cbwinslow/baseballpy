@@ -87,12 +87,39 @@ WS_BOOK_EVENTS = MarketTable(
     ),
 )
 
+#: the ``market_lifecycle_v2`` channel carries every Kalshi market (a ticker filter is not supported, official spec,
+#: ADR 150); times are Unix seconds as sent; the nested ``additional_metadata`` and ``price_ranges`` stay in ``_extras``
+WS_MARKET_LIFECYCLE = MarketTable(
+    source=SOURCE,
+    name="ws_market_lifecycle",
+    channel="lifecycle",
+    selector=lambda frame: frame.get("type") == "market_lifecycle_v2",
+    provider_ts=(),
+    discriminants=(("type",),),
+    columns=(
+        Column("sid", pa.int64(), ("sid",)),
+        Column("seq", pa.int64(), ("seq",)),
+        Column("sending_ts_ms", pa.int64(), ("sending_ts_ms",)),
+        Column("market_ticker", pa.string(), ("msg", "market_ticker")),
+        Column("event_type", pa.string(), ("msg", "event_type")),
+        Column("exchange_index", pa.int64(), ("msg", "exchange_index")),
+        Column("open_ts", pa.int64(), ("msg", "open_ts")),
+        Column("close_ts", pa.int64(), ("msg", "close_ts")),
+        Column("determination_ts", pa.int64(), ("msg", "determination_ts")),
+        Column("settled_ts", pa.int64(), ("msg", "settled_ts")),
+        Column("result", pa.string(), ("msg", "result")),
+        Column("settlement_value", pa.float64(), ("msg", "settlement_value")),
+        Column("is_deactivated", pa.bool_(), ("msg", "is_deactivated")),
+    ),
+)
+
 WS_GAPS = make_gap_table(SOURCE)
 
 KALSHI_WS_TABLES: tuple[MarketTable, ...] = (
     WS_TICKER,
     WS_TRADES,
     WS_BOOK_EVENTS,
+    WS_MARKET_LIFECYCLE,
     WS_GAPS,
 )
 
@@ -100,6 +127,7 @@ KALSHI_WS_DESCRIPTIONS: dict[str, str] = {
     "ws_ticker": "Kalshi websocket ticker updates (price, best bid/ask, volume, open interest).",
     "ws_trades": "Kalshi websocket trade executions (price, size, taker side, block flag).",
     "ws_book_events": "Kalshi websocket order-book snapshot and delta events.",
+    "ws_market_lifecycle": "Kalshi websocket market lifecycle events (created, activated, closed, determined, settled) for all markets.",
     "ws_gaps": "Kalshi websocket reconnect and sequence-gap markers recorded by the market recorder.",
 }
 
@@ -110,6 +138,7 @@ __all__ = [
     "SOURCE",
     "WS_BOOK_EVENTS",
     "WS_GAPS",
+    "WS_MARKET_LIFECYCLE",
     "WS_TICKER",
     "WS_TRADES",
 ]

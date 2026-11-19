@@ -133,6 +133,7 @@ def http() -> Iterator[HttpClient]:
         ('{"assets_ids":["T1","T2"],"type":"market"}', True),
         ('{"assets_ids":["T1"],"operation":"subscribe"}', True),
         ('{"assets_ids":["T1"],"operation":"unsubscribe"}', True),
+        ('{"assets_ids":["T1"],"type":"market","custom_feature_enabled":true}', True),
         ('{"assets_ids":[],"type":"market"}', False),
         ('{"assets_ids":[""],"type":"market"}', False),
         ('{"assets_ids":["   "],"type":"market"}', False),
@@ -146,6 +147,7 @@ def http() -> Iterator[HttpClient]:
         ('{"type":"order"}', False),
         ('{"assets_ids":["T1"],"type":"order"}', False),
         ('{"assets_ids":["T1"],"type":"market","extra":1}', False),
+        ('{"assets_ids":["T1"],"type":"market","custom_feature_enabled":"yes"}', False),
         ('{"assets_ids":["T1"],"operation":"order"}', False),
         ('{"assets_ids":["T1"],"type":"order","operation":"subscribe"}', False),
         ('{"assets_ids":"T1","type":"market"}', False),
@@ -173,29 +175,39 @@ def test_market_specs_shards_and_market_spec_validates_limits_and_dedupes(
         "polymarket-market-2",
     ]
     assert [list(s.subscribe()) for s in specs] == [
-        [f'{{"assets_ids":{json.dumps(ids[:500], separators=(",", ":"))},"type":"market"}}'],
-        [f'{{"assets_ids":{json.dumps(ids[500:1000], separators=(",", ":"))},"type":"market"}}'],
-        [f'{{"assets_ids":{json.dumps(ids[1000:], separators=(",", ":"))},"type":"market"}}'],
+        [
+            f'{{"assets_ids":{json.dumps(ids[:500], separators=(",", ":"))},"type":"market","custom_feature_enabled":true}}'
+        ],
+        [
+            f'{{"assets_ids":{json.dumps(ids[500:1000], separators=(",", ":"))},"type":"market","custom_feature_enabled":true}}'
+        ],
+        [
+            f'{{"assets_ids":{json.dumps(ids[1000:], separators=(",", ":"))},"type":"market","custom_feature_enabled":true}}'
+        ],
     ]
     assert all(s.allow_send(frame) for s in specs for frame in s.subscribe())
 
     single = market_specs(["T1", "T2", "T1"], http)
     assert len(single) == 1
     assert single[0].name == "polymarket-market"
-    assert list(single[0].subscribe()) == ['{"assets_ids":["T1","T2"],"type":"market"}']
+    assert list(single[0].subscribe()) == [
+        '{"assets_ids":["T1","T2"],"type":"market","custom_feature_enabled":true}'
+    ]
 
     assert market_specs([], http) == []
 
     chunked = market_spec(["A", "B", "C", "D", "E", "B"], http, max_per_frame=2)
     assert list(chunked.subscribe()) == [
-        '{"assets_ids":["A","B"],"type":"market"}',
-        '{"assets_ids":["C","D"],"operation":"subscribe"}',
-        '{"assets_ids":["E"],"operation":"subscribe"}',
+        '{"assets_ids":["A","B"],"type":"market","custom_feature_enabled":true}',
+        '{"assets_ids":["C","D"],"operation":"subscribe","custom_feature_enabled":true}',
+        '{"assets_ids":["E"],"operation":"subscribe","custom_feature_enabled":true}',
     ]
     assert all(chunked.allow_send(frame) for frame in chunked.subscribe())
 
     deduped = market_spec(["T1"] * 501, http)
-    assert list(deduped.subscribe()) == ['{"assets_ids":["T1"],"type":"market"}']
+    assert list(deduped.subscribe()) == [
+        '{"assets_ids":["T1"],"type":"market","custom_feature_enabled":true}'
+    ]
 
     with pytest.raises(ValueError, match="empty"):
         market_spec([], http)
@@ -638,7 +650,7 @@ async def test_market_spec_runs_end_to_end_with_recorder(tmp_path: Path, http: H
         if line
     ]
     sample_frames = fixture_lines[:2]
-    expected_sub = '{"assets_ids":["T1","T2"],"type":"market"}'
+    expected_sub = '{"assets_ids":["T1","T2"],"type":"market","custom_feature_enabled":true}'
     received_sub: list[str] = []
 
     async def handler(connection: ServerConnection) -> None:

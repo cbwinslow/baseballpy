@@ -22,6 +22,10 @@ This board coordinates parallel and multi-session AI agents (Claude Code, Gemini
 
 ## Recent Completed Handoffs
 
+- **2026-11-19 22:00 UTC [blain]:**
+  - **Tasks:** `B-514`.
+  - **Summary:** 5.4 done: official-spec contract test, Polymarket custom features and 4 tables, Kalshi lifecycle channel and table, review fixes
+
 - **2026-11-19 21:15 UTC [blain]:**
   - **Tasks:** `B-497`.
   - **Summary:** time join test and QUICKSTART SQL done; real game replay sample in design

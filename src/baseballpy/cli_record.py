@@ -34,6 +34,7 @@ from baseballpy.sources.kalshi.extractor import KalshiExtractor
 from baseballpy.sources.kalshi.signing import KalshiSigner
 from baseballpy.sources.kalshi.ws import (
     DEFAULT_MAX_TICKERS_PER_SOCKET,
+    GLOBAL_KINDS,
     HeaderSigner,
     fetch_open_markets,
     kalshi_specs,
@@ -112,16 +113,14 @@ def _assign_kalshi_counts(
         tickers[start : start + DEFAULT_MAX_TICKERS_PER_SOCKET]
         for start in range(0, len(tickers), DEFAULT_MAX_TICKERS_PER_SOCKET)
     ]
-    if not shards:
-        for spec in specs:
-            item_counts[spec.name] = 0
-        return
-    if len(specs) % len(shards) == 0:
-        for index, spec in enumerate(specs):
-            item_counts[spec.name] = len(shards[index % len(shards)])
-        return
+    seen: dict[str, int] = {}
     for spec in specs:
-        item_counts[spec.name] = len(tickers) if len(specs) == 1 else 0
+        if spec.channel in GLOBAL_KINDS:  # a global channel carries every market: no ticker list
+            item_counts[spec.name] = 0
+            continue
+        index = seen.get(spec.channel, 0)
+        seen[spec.channel] = index + 1
+        item_counts[spec.name] = len(shards[index]) if index < len(shards) else 0
 
 
 async def _plan_polymarket(

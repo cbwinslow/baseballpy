@@ -41,7 +41,10 @@ EVENT_LOOKBACK_HOURS = 12.0
 DEFAULT_EVENT_PAGES = 10
 
 _PONG_BYTES = TEXT_PONG.encode("ascii")
-_ALLOWED_SEND_KEYS = frozenset({"assets_ids", "type", "operation"})
+#: ``custom_feature_enabled`` makes the server also send ``best_bid_ask``, ``new_market`` and ``market_resolved``
+#: (the official AsyncAPI spec, ADR 150); without it those events are never sent.
+CUSTOM_FEATURE_KEY = "custom_feature_enabled"
+_ALLOWED_SEND_KEYS = frozenset({"assets_ids", "type", "operation", CUSTOM_FEATURE_KEY})
 _ALLOWED_OPERATIONS = frozenset({"subscribe", "unsubscribe"})
 
 
@@ -56,6 +59,8 @@ def allow_market_send(text: str) -> bool:
     if not isinstance(parsed, dict):
         return False
     if not set(parsed).issubset(_ALLOWED_SEND_KEYS):
+        return False
+    if CUSTOM_FEATURE_KEY in parsed and not isinstance(parsed[CUSTOM_FEATURE_KEY], bool):
         return False
     assets = parsed.get("assets_ids")
     if (
@@ -124,9 +129,9 @@ def _encode_subscribe_frames(token_ids: tuple[str, ...], max_per_frame: int) -> 
     for index, start in enumerate(range(0, len(token_ids), max_per_frame)):
         chunk = list(token_ids[start : start + max_per_frame])
         body: dict[str, Any] = (
-            {"assets_ids": chunk, "type": "market"}
+            {"assets_ids": chunk, "type": "market", CUSTOM_FEATURE_KEY: True}
             if index == 0
-            else {"assets_ids": chunk, "operation": "subscribe"}
+            else {"assets_ids": chunk, "operation": "subscribe", CUSTOM_FEATURE_KEY: True}
         )
         frames.append(json.dumps(body, separators=(",", ":")))
     return tuple(frames)
