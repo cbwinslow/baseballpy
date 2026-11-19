@@ -471,3 +471,15 @@ def test_the_cli_states_the_workers_and_the_real_network_limit(
     text = " ".join(result.output.split())
     assert "3 parallel worker(s)" in text
     assert "up to 6 requests in flight per host" in text
+
+
+def test_doctor_hides_secret_environment_values(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("BASEBALLPY_HOME", str(tmp_path))
+    monkeypatch.setenv("BASEBALLPY_KALSHI_KEY_ID", "marker-id-12345")
+    reset_config()
+    res = CliRunner().invoke(main, ["doctor"])
+    assert res.exit_code == 0, res.output
+    assert "marker-id-12345" not in res.output
+    assert "Kalshi key" in res.output

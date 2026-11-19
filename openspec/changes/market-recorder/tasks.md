@@ -57,7 +57,7 @@ Target: slices 1 to 7.2 done before February 2027 (spring training).
 - [ ] 6.1 Tests first and then the doc: `tests/test_market_time_join.py` replays a game journal and a market journal and
   joins them by arrival time with a DuckDB `ASOF JOIN`; the clock check is logged; the SQL is in `docs/QUICKSTART.md`.
   Done when the test passes (R4 Done-when).
-- [ ] 7.1 `baseballpy record markets` and `baseballpy record replay` (options: source, date, markets, out dir,
+- [x] 7.1 `baseballpy record markets` and `baseballpy record replay` (options: source, date, markets, out dir,
   `--require-clock-check`), audit records, `doctor` lines, `docs/CLI.md` regenerated. Done when the CLI tests with
   `CliRunner` pass and the docs check passes.
 - [ ] 7.2 One-hour plumbing run on real markets in the offseason (Polymarket, plus Kalshi with the key): messages per

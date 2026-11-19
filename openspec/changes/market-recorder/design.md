@@ -210,3 +210,11 @@ journal first because everything else sits on them.
   and a known action, ids must be positive, padded tickers are refused, no tickers gives no sockets). **Live smoke with the owner key (real Kalshi, 45 s, 6 busy
   markets):** 108 ticker, 7 trade and 1,712 order-book frames, 0 gaps, 0 quarantined, nothing sent but 3 subscribe frames, and a byte search of every output
   file for the env-file values and PEM markers found nothing. The key's scope (read-only or not) was not checked.
+- Slice 7.1 (2026-11-18): `cli_record.py` (`baseballpy record markets`, `record replay`) written by Gemini 4 Hydrogen, reviewed read-only by Gemini 4 Hydrogen.
+  Fixed after review: a failed hourly clock re-check or audit write no longer ends the watcher or hides the run result; the planning extractors use the
+  caller's HTTP client; the REST host locks taken while planning are given back before hours of recording (so `ingest` can run beside it); `replay` streams
+  one file at a time and rejects unpadded dates. `doctor` now hides secret environment values and shows whether a Kalshi key is usable. **Live runs (real sites, scratch lake):**
+  Polymarket 45 s (300 tokens plus sports): 25 messages in the offseason, 0 gaps, 0 quarantined; Kalshi 40 s (100 tickers per channel): 30 ticker, 2 trade,
+  660 book frames, 0 gaps, 0 quarantined; a byte search for the key id found nothing; `record replay` read the journals back and wrote JSON lines.
+  **Found:** this PC's clock is about 1.5 s off (all three time servers agree), so the start-up check refused to record, as designed; the smoke runs used
+  `--no-require-clock-check`. Fix the Windows time sync before the one-hour run. Not yet: typed tables from the journal (5.x) and the replay-equals-live test (7.2).

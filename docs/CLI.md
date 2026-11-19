@@ -35,6 +35,7 @@ Commands:
   probe             Check every provider route in seconds (run it before a long ingest).
   quarantine        Inspect and display dead-letter quarantine files and unparseable records.
   rebuild-segments  Rebuild a source's processed files from its raw segments (no download),...
+  record            Record live prediction-market websocket feeds and inspect stored journals.
   refs              Show or update the pinned upstream commit SHAs (reproducible GitHub sources).
   run               Work through a plan and keep it going: retry what fails, repeat it on a timer.
   speed             Measure the download speed from the audit log and name what limits it.
@@ -720,6 +721,65 @@ Options:
   --remove-legacy   After the rebuilt row counts matched the old files, delete the hidden old files.
                     Needs --apply.
   --help            Show this message and exit.
+```
+
+## `baseballpy record`
+
+```text
+Usage: baseballpy record [OPTIONS] COMMAND [ARGS]...
+
+  Record live prediction-market websocket feeds and inspect stored journals.
+
+Options:
+  --help  Show this message and exit.
+
+Commands:
+  markets  Record live Polymarket and Kalshi market websockets into raw journals.
+  replay   Inspect stored market websocket journals without touching the network.
+```
+
+## `baseballpy record markets`
+
+```text
+Usage: baseballpy record markets [OPTIONS]
+
+  Record live Polymarket and Kalshi market websockets into raw journals.
+
+Options:
+  --source [polymarket|kalshi|all]
+                                  Market source(s) to record.  [default: all]
+  --horizon-hours FLOAT RANGE     Select markets expiring or starting within this many hours.
+                                  [default: 30.0; x>0]
+  --dry-run                       Plan sockets and print the summary table without connecting.
+  --duration-seconds FLOAT RANGE  Stop automatically after this many seconds (for smoke runs).
+                                  [x>0]
+  --require-clock-check / --no-require-clock-check
+                                  Refuse to start when SNTP clock offset exceeds the configured
+                                  limit.  [default: require-clock-check]
+  --tag-id INTEGER                Override the Polymarket sport tag id.
+  --series TEXT                   Override the Kalshi series ticker(s) (repeatable).
+  --sports-socket / --no-sports-socket
+                                  Include the Polymarket live sports-scores websocket.  [default:
+                                  sports-socket]
+  --max-tokens INTEGER RANGE      Maximum number of Polymarket tokens and Kalshi tickers to keep.
+                                  [default: 2000; x>=1]
+  --pages INTEGER RANGE           Maximum pages to fetch per market listing.  [default: 10; x>=1]
+  --help                          Show this message and exit.
+```
+
+## `baseballpy record replay`
+
+```text
+Usage: baseballpy record replay [OPTIONS]
+
+  Inspect stored market websocket journals without touching the network.
+
+Options:
+  --source [polymarket|kalshi]  Market source whose raw journals to inspect.  [required]
+  --date TEXT                   Optional UTC date folder (YYYY-MM-DD). Default: all dates.
+  --jsonl FILE                  Optional JSONL output file for decoded records.
+  --limit INTEGER RANGE         Maximum number of records written to --jsonl.  [x>=1]
+  --help                        Show this message and exit.
 ```
 
 ## `baseballpy refs`

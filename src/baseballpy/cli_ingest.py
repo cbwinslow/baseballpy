@@ -17,7 +17,7 @@ from rich.console import Console
 from rich.table import Table
 
 from baseballpy.core.concurrency import resolve_concurrency
-from baseballpy.core.config import LakeConfig, get_config
+from baseballpy.core.config import KalshiAuthConfig, LakeConfig, get_config
 from baseballpy.core.datasets import DATASETS, DatasetSpec
 from baseballpy.core.memguard import MemoryGovernor, system_memory
 from baseballpy.ingest.adapters import ADAPTERS, IngestAdapter, get_adapters
@@ -732,7 +732,12 @@ def doctor_cmd(
     free_bytes, total_bytes = _disk_usage(config.home)
     governor = MemoryGovernor()
     memory = system_memory()
-    env_vars = {k: v for k, v in sorted(os.environ.items()) if k.startswith("BASEBALLPY_")}
+    env_vars = {
+        k: ("<hidden>" if any(w in k for w in ("KEY", "TOKEN", "SECRET", "PASSWORD")) else v)
+        for k, v in sorted(os.environ.items())
+        if k.startswith("BASEBALLPY_")
+    }
+    kalshi_key = "usable" if KalshiAuthConfig().configured else "not set"
     dataset_count = len(DATASETS)
     adapter_count = len(ADAPTERS)
 
@@ -762,6 +767,7 @@ def doctor_cmd(
                 "reserve_bytes": governor.reserve_bytes(),
             },
             "env": env_vars,
+            "kalshi_key": kalshi_key,
             "registered_datasets": dataset_count,
             "registered_adapters": adapter_count,
             "orphans": {
@@ -793,6 +799,7 @@ def doctor_cmd(
         table.add_row("duckdb", _pkg_version("duckdb"))
         table.add_row("baseballpy", _pkg_version("baseballpy"))
 
+        table.add_row("Kalshi key", kalshi_key)
         table.add_row("Registered datasets", str(dataset_count))
         table.add_row("Registered adapters", str(adapter_count))
 
