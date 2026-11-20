@@ -68,7 +68,7 @@ Target: slices 1 to 7.2 done before February 2027 (spring training).
 - [x] 7.1 `baseballpy record markets` and `baseballpy record replay` (options: source, date, markets, out dir,
   `--require-clock-check`), audit records, `doctor` lines, `docs/CLI.md` regenerated. Done when the CLI tests with
   `CliRunner` pass and the docs check passes.
-- [ ] 7.2 One-hour plumbing run on real markets in the offseason (Polymarket, plus Kalshi with the key): messages per
+- [x] 7.2 One-hour plumbing run on real markets in the offseason (Polymarket, plus Kalshi with the key): messages per
   second, bytes per hour, reconnects, gaps, loss window, memory. Numbers into design section 7 and the evidence log.
   Done when the run produced typed tables and a replay of its journal reproduced the same rows (R1 Done-when).
 - [ ] 7.3 In-season check, spring training and Opening Day 2027 (owner machine): clock check, arrival-versus-provider

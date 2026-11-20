@@ -249,3 +249,21 @@ journal first because everything else sits on them.
   **Live run (real sites, scratch lake, 150 s, NBA and NHL tonight):** Polymarket 16,779 messages and Kalshi 2,126 on 9 sockets, 0 gaps, 0 quarantined; converted: `ws_best_bid_ask` 4,724 rows, `ws_new_markets` 120 (every new market on the exchange, mostly 5-minute crypto),
   `ws_market_lifecycle` 380 (created 95, determined 99, close date updated 99, deactivated 84, settled 3), `event_lifecycle` frames stay in the journal. **Checked live:** without the flag no `best_bid_ask` or `new_market` arrives in 100 s; with it both do.
   Not seen in 150 s: `tick_size_change` and `market_resolved` (rare); their tables are tested with the official spec examples. Rates: best bid/ask alone is about 30 rows a second on 2,000 tokens, so the one-hour size numbers (task 7.2) must be measured with it on.
+
+## Evidence log: slice 7.2 soak (2026-11-19, 18:45 to 23:15 ET, 16,200 s, owner machine)
+
+Replaces the offseason one-hour run: NBA, NFL and NHL markets were live, so the sockets carried real traffic.
+
+- **Volume.** Kalshi 9.69M messages (about 600 per second; `book` 9.09M, `trade` 322k, `ticker` 185k, `lifecycle` 92k).
+  Polymarket 10.0M messages (about 620 per second; `price_changes` 13.6M rows, `best_bid_ask` 3.17M rows).
+  Journals take about 6.2 GB for the run (zstd), typed Parquet about 0.6 GB.
+- **Loss.** Kalshi 1 gap (lifecycle socket reconnected once); Polymarket 7 gaps on one socket (8 connections).
+  0 quarantined frames, 0 unreadable journals. Queue high water 913 of the queue, so the reader never had to drop.
+- **Typed tables.** `record convert` produced 9.69M Kalshi and 16.8M Polymarket rows. `ws_tick_size_changes` (1,692)
+  and `ws_market_resolved` (140) got rows, which the 150 s smoke run did not.
+- **Replay.** A second `record convert --source kalshi` gave identical row counts and an identical content hash for
+  `ws_trades`, `ws_ticker` and `ws_market_lifecycle`.
+- **Clock.** The Windows Time service was stopped; the offset grew from +182 ms to +408 ms during the run. The recorder
+  only logged it, as designed (ADR 147), but arrival times carry that error, so this run is not good for lag studies.
+- **Faults found, not fixed.** The Polymarket sports socket failed to plan at start (`HostBusyError`); 104 REST book snapshots
+  after reconnects failed with HTTP errors; the cause of the 7 Polymarket reconnects is not known.
