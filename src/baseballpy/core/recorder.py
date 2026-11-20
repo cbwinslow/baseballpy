@@ -136,6 +136,7 @@ class _SocketState:
     previous_connection_id: str | None = None
     last_record_us: int | None = None
     gap_reason: str = "closed"
+    close_detail: str = ""
 
 
 @dataclass(slots=True)
@@ -145,6 +146,7 @@ class _ActiveConn:
     conn_done: asyncio.Event = field(default_factory=asyncio.Event)
     delivered: bool = False
     reason: str = "closed"
+    close_detail: str = ""
     last_record_us: int | None = None
     last_seq_us: int | None = None
     last_seq: int | None = None
@@ -291,6 +293,7 @@ def _build_audit_event(
     records_count: int = 0,
     duration_seconds: float = 0.0,
     destination: str = "",
+    error: str | None = None,
 ) -> AuditEvent:
     """Build a secret-free :class:`AuditEvent` for a recorder lifecycle event."""
     return AuditEvent(
@@ -302,7 +305,16 @@ def _build_audit_event(
         duration_seconds=duration_seconds,
         endpoint=spec.url,
         destination=destination,
+        error=error,
     )
+
+
+def _close_detail(exc: ConnectionClosed) -> str:
+    """Say who closed a websocket and with which code, so the cause of a reconnect is on record."""
+    received = exc.rcvd
+    if received is None:
+        return "connection dropped without a close frame"
+    return f"server sent close code {received.code} reason {received.reason!r}"
 
 
 class Recorder:
@@ -513,8 +525,12 @@ class Recorder:
                 )
             )
             await self._drive_connection(spec, socket, writer, stop, stats, state, active)
-        except* ConnectionClosed:
+        except* ConnectionClosed as closed:
             active.reason = "closed"
+            leaf = _first_leaf(closed)
+            if isinstance(leaf, ConnectionClosed):
+                active.close_detail = _close_detail(leaf)
+            logger.warning("socket %s closed (%s)", spec.name, active.close_detail)
         except* (OSError, TimeoutError, InvalidHandshake, WebSocketException) as eg:
             first = _first_leaf(eg)
             logger.warning("socket %s connection error (%s)", spec.name, type(first).__name__)
@@ -530,6 +546,7 @@ class Recorder:
                 active.last_record_us if active.last_record_us is not None else self._clock.now_us()
             )
             state.gap_reason = active.reason
+            state.close_detail = active.close_detail
         return _AttemptResult(
             connected=True,
             delivered=active.delivered,
@@ -570,6 +587,7 @@ class Recorder:
                         spec,
                         STATUS_SUCCESS,
                         destination=state.gap_reason,
+                        error=state.close_detail or None,
                     )
                 )
 
@@ -665,8 +683,9 @@ class Recorder:
                         keep_going = await self._handle_message(
                             spec, socket, writer, stats, active, message_bytes(raw_msg)
                         )
-                    except ConnectionClosed:
+                    except ConnectionClosed as closed:
                         active.reason = "closed"
+                        active.close_detail = _close_detail(closed)
                         break
                     except (WebSocketException, OSError) as exc:
                         logger.warning(

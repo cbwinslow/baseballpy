@@ -1109,3 +1109,55 @@ async def test_audit_records_connect_gap_and_stop(tmp_path: Path) -> None:
     assert ops.count("ws_gap") == 1
     assert ops.count("ws_stop") == 1
     assert all(e.endpoint == url for e in events)
+
+
+@pytest.mark.asyncio
+async def test_gap_audit_records_the_close_code_the_server_sent(tmp_path: Path) -> None:
+    """A reconnect must say why: the server's close code and reason go into the gap audit record."""
+    conn_count = 0
+    got_second = asyncio.Event()
+
+    def on_msg(payload: bytes) -> None:
+        if payload == b"second":
+            got_second.set()
+
+    async def handler(connection: ServerConnection) -> None:
+        nonlocal conn_count
+        conn_count += 1
+        await connection.recv()
+        if conn_count == 1:
+            await connection.send("first")
+            await connection.close(code=1013, reason="try again later")
+        else:
+            await connection.send("second")
+            await connection.wait_closed()
+
+    audit = AuditLogger(AuditConfig(base_dir=tmp_path))
+
+    async with _ws_server(handler) as url:
+        spec = SocketSpec(
+            name="poly-close-code",
+            source="polymarket",
+            channel="market",
+            url=url,
+            subscribe=lambda: ["SUB:code"],
+            allow_send=lambda text: text.startswith("SUB"),
+            check=on_msg,
+        )
+        _, _, _, recorder = _make_recorder(tmp_path, [spec], audit=audit)
+        stop = asyncio.Event()
+        task = asyncio.create_task(recorder.run(stop))
+        try:
+            async with asyncio.timeout(10):
+                await got_second.wait()
+                await asyncio.sleep(0.02)
+                stop.set()
+                await task
+        finally:
+            if not task.done():
+                task.cancel()
+
+    gaps = [e for e in audit.read_events(source="polymarket") if e.operation == "ws_gap"]
+    assert len(gaps) == 1
+    assert gaps[0].error is not None
+    assert "1013" in gaps[0].error and "try again later" in gaps[0].error

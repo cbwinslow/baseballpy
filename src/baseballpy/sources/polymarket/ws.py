@@ -141,7 +141,18 @@ async def _fetch_book(http: HttpClient, token_id: str) -> bytes | None:
     """Fetch one REST book snapshot and ensure its body decodes to a JSON object."""
     try:
         result = await http.get(BOOK_URL, params={"token_id": token_id})
-    except (HttpStatusError, TransportError, OSError, TimeoutError) as exc:
+    except HttpStatusError as exc:
+        if exc.status == 404:
+            # a finished market has no order book any more: expected, not a failure
+            logger.info("polymarket token %s has no order book (HTTP 404)", token_id)
+        else:
+            logger.warning(
+                "polymarket book snapshot failed for token %s (HttpStatusError, HTTP %s)",
+                token_id,
+                exc.status,
+            )
+        return None
+    except (TransportError, OSError, TimeoutError) as exc:
         logger.warning(
             "polymarket book snapshot failed for token %s (%s)",
             token_id,
