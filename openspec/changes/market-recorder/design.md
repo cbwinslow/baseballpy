@@ -267,3 +267,24 @@ Replaces the offseason one-hour run: NBA, NFL and NHL markets were live, so the 
   only logged it, as designed (ADR 147), but arrival times carry that error, so this run is not good for lag studies.
 - **Faults found, not fixed.** The Polymarket sports socket failed to plan at start (`HostBusyError`); 104 REST book snapshots
   after reconnects failed with HTTP errors; the cause of the 7 Polymarket reconnects is not known.
+
+## Evidence log: soak 2 (2026-11-21, 18:30 to 22:30 ET, 14,400 s, owner machine)
+
+Today's NBA and NHL games. Three recorders: Kalshi (NBA + NHL series, 34 markets), Polymarket NBA (1,500 tokens on 3
+sockets, no sports socket) and Polymarket NHL (360 tokens plus the sports socket), started 45 s apart.
+
+- **Kalshi.** 7.34M messages, 0 gaps, 0 rejected. Converted rows equal messages minus one header per journal
+  (`ws_ticker` 144,374 of 144,375 messages).
+- **Polymarket NBA.** 20.6M messages, 20 gaps (14 on `market-0`, 1 on `market-1`, 5 on `market-2`). Close reasons now
+  logged (ADR 150 follow-up, commit 342753b): 7 were `server sent close code 1013 reason 'slow consumer: send buffer
+  full'`, 1 was code 1000 `all subscribed assets resolved` (normal), 13 were `connection dropped without a close frame`.
+  The two busiest sockets reached the 1,000 item queue limit. **Cause: our reader is too slow on busy sockets, so the
+  server drops us.** Fix needed: read faster (batch the journal writes) or put fewer tokens on a socket.
+- **Polymarket NHL.** The recorder crashed after about 3 hours with `HostBusyError` for `clob.polymarket.com` (a second
+  baseballpy process holds the host lock). Staggering starts only avoids the failure at plan time; it can also happen later.
+- **Clock.** Offset moved from -10 ms to +169 ms in 3 hours (about 57 ms per hour) although Windows Time reported Running.
+  The drift is steady and not caused by the mesh network (RTT 20 to 35 ms). Arrival times of this run carry up to 170 ms error.
+- **Conversion.** Kalshi 7,341,672 rows; Polymarket 56,255,777 rows (includes older journals still on disk);
+  0 journals unreadable. Not yet done: replay-hash comparison for this run.
+- **Disk.** Free space fell to 2.1 GB at the end. Soak 1 journals (about 6.4 GB, 54 files) were copied to
+  `~/baseballpy-archive/soak1` on the homelab, verified by SHA-256 of every file, then removed locally (8.3 GB free).
