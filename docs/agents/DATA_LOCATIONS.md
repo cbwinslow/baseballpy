@@ -8,6 +8,7 @@ Do not create other data folders.
 | Code | this repository on the PC (and GitHub); a checkout at `~/workspace/baseballpy` on the homelab | no data in it |
 | **Data lake (main copy)** | `/mnt/storage/data-lake/baseballpy` on `cbwdellr720` (`~/.baseballpy` there links to it) | copied and verified 2026-12-04; also holds `old-test-data/` |
 | Old PC copy | `~/.baseballpy` on the PC | kept until the owner says to remove it; do not download new data into it |
+| Backup of the original downloads | `~/backups/baseballpy` on `cbwdellr720` (a different physical disk from the lake) | `raw`, `quarantine`, `state`, `inbox`, `logs`; made 2026-12-04; not automatic; `processed` is rebuilt from `raw` |
 | Throwaway test homes | the session's temporary folder, or `/tmp` | delete after use |
 
 ## Working on the homelab
@@ -24,6 +25,17 @@ Do not create other data folders.
 - Kalshi key: `.env.txt` and `.kalshi_key.txt` in the checkout, mode 600, ignored by git. Set
   `BASEBALLPY_KALSHI_KEY_ID` (the `KALSHI_TOKEN` line) and `BASEBALLPY_KALSHI_PRIVATE_KEY_PATH`.
 - Only one machine downloads or records at a time: the host locks do not see each other across machines.
+
+## Refresh the backup
+
+On the homelab. Copies new files, deletes nothing, keeps replaced versions in `~/backups/baseballpy-replaced/`:
+
+    cd /mnt/storage/data-lake/baseballpy
+    for d in raw quarantine state inbox logs; do
+      rsync -a --backup --backup-dir="$HOME/backups/baseballpy-replaced/$(date +%F)" "$d" ~/backups/baseballpy/
+    done
+
+It protects against a deletion or a failed disk array, not against losing the whole server.
 
 ## Move check, 2026-12-04
 

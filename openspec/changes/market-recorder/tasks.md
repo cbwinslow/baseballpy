@@ -69,7 +69,7 @@ Target: slices 1 to 7.2 done before February 2027 (spring training).
 - [x] 5.6 A failed reconnect snapshot never stops the recorder (soak 2: the second Polymarket recorder died with
   `HostBusyError` after 3 hours). The failure is logged and written to the audit log. Done when a test with a snapshot
   that raises keeps recording and finds the audit record.
-- [ ] 5.7 Every message of the Kalshi lifecycle channel counts toward its sequence and reaches a table (soak 3:
+- [x] 5.7 Every message of the Kalshi lifecycle channel counts toward its sequence and reaches a table (soak 3:
   `milestone_updated` was not counted, so each one looked like a gap and reconnected the socket). New tables
   `ws_event_lifecycle`, `ws_milestones`, `ws_event_fees`. Done when the contract test covers all lifecycle messages,
   the real journals show no sequence gap when re-read, and their conversion fills the new tables.

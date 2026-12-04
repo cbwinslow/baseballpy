@@ -325,3 +325,14 @@ sockets, no sports socket) and Polymarket NHL (360 tokens plus the sports socket
   `milestone_updated` frame carries `seq` but is not in `_SEQUENCED_TYPES` (`sources/kalshi/ws.py`). Not fixed.
 - **Clock:** +74 ms to over +181 ms in 2 h (Windows PC).
 - **Not done:** tonight's journals are not converted (2.4 GB free).
+
+## Evidence log: 5.7, lifecycle sequence and tables (2026-12-04, homelab)
+
+- Re-reading every lifecycle journal: counting all frames that carry `seq`, no connection lacks a number. Every gap the
+  old code flagged was a frame it did not count (`milestone_updated`).
+- Official spec (`asyncapi.yaml`): the channel also sends `milestone_updated` and `event_fee_update`; all have `seq`.
+- Converting the 2026-12-04 journals: 0 unreadable; `ws_market_lifecycle` 48,749, `ws_event_lifecycle` 307,
+  `ws_milestones` 723 rows, equal to a plain JSON count of the same frames.
+- Live, 360 s: the lifecycle socket kept one connection, 48 messages, no gap.
+- **Not verified:** no `event_fee_update` has been seen live (its table is tested with the official example), and the
+  short run is not proof that a milestone update arrived during it.

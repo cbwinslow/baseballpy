@@ -18,16 +18,13 @@ This board coordinates parallel and multi-session AI agents (Claude Code, Gemini
 
 ## Active Checkouts (Locked — Do Not Disturb)
 
-- **Task:** B-519
-  - **Agent:** claude
-  - **Claimed At:** 2026-12-04 07:05 UTC
-  - **Locked Areas:**
-    - `(none specified)`
-  - **Status:** In progress
-
 ---
 
 ## Recent Completed Handoffs
+
+- **2026-12-04 07:42 UTC [claude]:**
+  - **Tasks:** `B-519`.
+  - **Summary:** lifecycle frames counted and stored (ADR 154); verified on real journals and a live run
 
 - **2026-12-04 06:14 UTC [claude]:**
   - **Tasks:** `B-517`.
