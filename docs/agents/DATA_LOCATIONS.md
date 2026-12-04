@@ -5,10 +5,32 @@ Do not create other data folders.
 
 | What | Where | Notes |
 |---|---|---|
-| Code | this repository on the PC (and GitHub) | no data in it |
-| Working data lake | `~/.baseballpy` on the PC | the default of every command |
-| Homelab data folder | `/mnt/storage/data-lake/baseballpy` on `cbwdellr720` | `~/.baseballpy` there links to it; holds archived market recordings under `raw/`, and `old-test-data/` |
-| Throwaway test homes | the session's temporary folder | delete after use |
+| Code | this repository on the PC (and GitHub); a checkout at `~/workspace/baseballpy` on the homelab | no data in it |
+| **Data lake (main copy)** | `/mnt/storage/data-lake/baseballpy` on `cbwdellr720` (`~/.baseballpy` there links to it) | copied and verified 2026-12-04; also holds `old-test-data/` |
+| Old PC copy | `~/.baseballpy` on the PC | kept until the owner says to remove it; do not download new data into it |
+| Throwaway test homes | the session's temporary folder, or `/tmp` | delete after use |
+
+## Working on the homelab
+
+    ssh cbwdellr720
+    cd ~/workspace/baseballpy
+    git pull && sh scripts/setup_no_avx2.sh     # only after a code update
+    .venv/bin/baseballpy home                   # not `uv run`: it would reinstall wheels that crash on this CPU
+
+- The CPU has no AVX2: duckdb is held at 1.5.4 and polars uses its compatible runtime. Known bug with duckdb 1.x:
+  `openspec/changes/duckdb-1x-season-filter`.
+- Database views hold fixed paths: after moving a lake run `baseballpy db sync` (it rebuilds them; the file holds no data).
+- `mlbpy` is at `~/workspace/mlbpy` (with `sabermetricspy` beside it). Its `pyproject.toml` and `uv.lock` name the PC's
+  Windows paths; in this checkout they were changed to `../` by hand (not committed).
+- Kalshi key: `.env.txt` and `.kalshi_key.txt` in the checkout, mode 600, ignored by git. Set
+  `BASEBALLPY_KALSHI_KEY_ID` (the `KALSHI_TOKEN` line) and `BASEBALLPY_KALSHI_PRIVATE_KEY_PATH`.
+- Only one machine downloads or records at a time: the host locks do not see each other across machines.
+
+## Move check, 2026-12-04
+
+42,171 files copied; 42,170 identical by SHA-256, and `logs/audit.jsonl` identical up to one line added on the homelab
+afterwards. 346 database views gave the same row counts on both machines (486,603,906 rows). `mlbpy` read the lake.
+A 90 s Kalshi and Polymarket test recording and conversion worked (no gaps, clock within 5 ms).
 
 To use another folder for one run or one project, set `BASEBALLPY_HOME`, or `home` under `[tool.baseballpy]` in the
 project's `pyproject.toml` (ADR 135). `baseballpy doctor` shows the layout and disk use.
@@ -30,4 +52,4 @@ DuckDB 1.4.4. Second run of each query, seconds:
 | every column for one pitcher (37,319 rows) | 12.4 | 1.7 |
 
 Homelab disk: write 210 MB/s, read 450 MB/s. Network to the PC: 113 MB/s (wired 1 Gbps). Not measured: queries from the
-PC over a shared folder, and running baseballpy itself on the homelab.
+PC over a shared folder, (baseballpy itself ran on the homelab on 2026-12-04, below the table above).

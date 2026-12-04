@@ -66,6 +66,7 @@ currency = uses the shared `is_current()` check; fingerprints = stores upstream 
 | `repo-hygiene-and-docs-sync` | 33 | 2 | 6.4 |
 | `response-log-segments` | 33 | 7 | 8.3, 9.1, 9.2, 9.3, 9.4, 9.5, 10.2 |
 | `retrosheet-box-accounts` | 10 | 5 | 1.1, 1.2, 2.3 |
+| `test-audit-isolation` | 0 | 1 | 1.1 |
 
 ## Decisions (`docs/DECISIONS.md`)
 
