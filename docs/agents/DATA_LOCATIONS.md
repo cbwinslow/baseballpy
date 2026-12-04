@@ -17,8 +17,7 @@ Do not create other data folders.
     git pull && sh scripts/setup_no_avx2.sh     # only after a code update
     .venv/bin/baseballpy home                   # not `uv run`: it would reinstall wheels that crash on this CPU
 
-- The CPU has no AVX2: duckdb is held at 1.5.4 and polars uses its compatible runtime. Known bug with duckdb 1.x:
-  `openspec/changes/duckdb-1x-season-filter`.
+- The CPU has no AVX2: duckdb is held at 1.5.4 and polars uses its compatible runtime. After a code update run `.venv/bin/baseballpy db sync` as well.
 - Database views hold fixed paths: after moving a lake run `baseballpy db sync` (it rebuilds them; the file holds no data).
 - `mlbpy` is at `~/workspace/mlbpy` (with `sabermetricspy` beside it). Its `pyproject.toml` and `uv.lock` name the PC's
   Windows paths; in this checkout they were changed to `../` by hand (not committed).

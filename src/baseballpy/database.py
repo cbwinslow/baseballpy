@@ -125,20 +125,32 @@ def _schema_state(files: list[Path], schema: pa.Schema) -> tuple[str | None, boo
     return None, len(kinds) > 1
 
 
-def _view_sql(files_glob: Path, partitioned: bool, strict: bool) -> str:
+#: files that carry a wider ``season`` column than the view's SMALLINT
+_WIDE_SEASON_SQL = {pa.int32(): "INTEGER", pa.int64(): "BIGINT"}
+
+
+def _view_sql(
+    files_glob: Path, partitioned: bool, strict: bool, season_type: pa.DataType | None = None
+) -> str:
     """``SELECT`` over a dataset's parquet parts (one consistent ``season`` column if hive).
 
     Registered datasets have one strict schema, so every part has the same columns and the view
     skips ``union_by_name`` (which makes DuckDB open every file to merge schemas). Datasets that
     are not registered yet (untyped) keep the merge.
+
+    ``season_type`` is the type of the files' own ``season`` column. DuckDB 1.x raises an internal
+    error when a wider integer is read as SMALLINT from a single file (window plus season filter),
+    so such a column is read in its own type and cast afterwards.
     """
+    wide = _WIDE_SEASON_SQL.get(season_type) if partitioned else None
+    columns = "* REPLACE (CAST(season AS SMALLINT) AS season)" if wide else "*"
     parts: list[str] = []
     if partitioned:
-        parts += ["hive_partitioning = true", "hive_types = {'season': 'SMALLINT'}"]
+        parts += ["hive_partitioning = true", f"hive_types = {{'season': '{wide or 'SMALLINT'}'}}"]
     if not strict:
         parts.append("union_by_name = true")
     options = "".join(f", {p}" for p in parts)
-    return f"SELECT * FROM read_parquet({quote_literal(files_glob.as_posix())}{options})"  # noqa: S608 - glob/options are quoted with quote_literal
+    return f"SELECT {columns} FROM read_parquet({quote_literal(files_glob.as_posix())}{options})"  # noqa: S608 - glob/options are quoted with quote_literal
 
 
 class BaseballDatabase:
@@ -408,7 +420,11 @@ class BaseballDatabase:
                 views_registered = 0
                 specs = {s.view: s for s in DATASETS.values()}
                 for view, (pattern, partitioned, strict) in self.expected_views().items():
-                    if strict and (spec := specs.get(view)) is not None:
+                    spec = specs.get(view)
+                    season_type = None
+                    if spec is not None and "season" in spec.schema.names:
+                        season_type = spec.schema.field("season").type
+                    if strict and spec is not None:
                         files = self._dataset_files(spec.source, spec.name, by_season=partitioned)
                         odd, mixed = _schema_state(files, spec.schema)
                         strict = not mixed
@@ -421,7 +437,7 @@ class BaseballDatabase:
                             )
                     con.execute(
                         f"CREATE OR REPLACE VIEW {quote_ident(view)} AS "
-                        f"{_view_sql(pattern, partitioned, strict)}"
+                        f"{_view_sql(pattern, partitioned, strict, season_type)}"
                     )
                     views_registered += 1
 

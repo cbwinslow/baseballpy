@@ -22,6 +22,10 @@ This board coordinates parallel and multi-session AI agents (Claude Code, Gemini
 
 ## Recent Completed Handoffs
 
+- **2026-12-04 06:14 UTC [claude]:**
+  - **Tasks:** `B-517`.
+  - **Summary:** season-partitioned views cast a wide season column (ADR 153); targeted tests pass on duckdb 1.5.4 and 2.0.0; full gates run
+
 - **2026-12-04 01:51 UTC [blain]:**
   - **Tasks:** `B-516`.
   - **Summary:** market-recorder 5.6: failed snapshot is audited, recording continues (ADR 152); full suite passed

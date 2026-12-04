@@ -34,6 +34,14 @@ Views of registered datasets MUST NOT use `union_by_name` (every part has the da
 - **THEN** a warning names `baseballpy compact`, and after the migration no warning is logged
 - Verified by `tests/test_schema_evolution.py::test_sync_warns_when_a_view_would_hide_columns`.
 
+### Requirement: A Season Filter Works On Every Supported DuckDB
+A season-partitioned view MUST answer a query that combines a window function with a filter on `season` on every DuckDB version the package allows, MUST give `season` as SMALLINT, and MUST keep pruning files by season. Where the files carry their own `season` column as INTEGER or BIGINT, the view MUST read it in that type and cast it afterwards.
+
+#### Scenario: One file with a wider season column
+- **WHEN** a dataset with one file and an integer `season` column is queried with `QUALIFY row_number()` and `WHERE season = 2024`
+- **THEN** the rows come back and `season` is SMALLINT
+- Verified by `tests/test_season_filter.py::test_season_filter_with_a_window_over_one_file`.
+
 ### Requirement: Compaction Merges Chunks Without Losing Any Row Or Any Resume Point
 `baseballpy compact` MUST merge the small chunk files of a dataset and season into a few big Parquet files (full row groups, zstd), read every new file back and compare it with its source chunks (category columns by value) before any small file is removed, and refuse and keep the small files on any difference. Chunks MUST stay in the manifest so ingests still treat them as downloaded; a compacted file MUST record where each chunk sits in its own footer; a chunk downloaded again MUST be taken out of its compacted file; a rerun MUST change nothing; leftovers of an interrupted run MUST be cleaned without duplicating rows. Zero-row part files of chunks recorded as downloaded and empty MUST be removed after their footers are checked, and such chunks MUST still count as downloaded.
 

@@ -50,7 +50,7 @@ def crosswalk_lake(tmp_path: Path) -> LakeConfig:
             {
                 "game_pk": [745330, 745331],
                 "official_date": ["2024-03-28", "2024-03-28"],
-                "season": [2024, 2024],
+                "season": ["2024", "2024"],
                 "game_number": [1, 1],
                 "game_type": ["R", "R"],
                 "sport_id": [1, 1],
@@ -89,7 +89,7 @@ def crosswalk_lake(tmp_path: Path) -> LakeConfig:
         pa.table(
             {
                 "id": [147, 111],
-                "season": [2024, 2024],
+                "season": pa.array([2024, 2024], pa.int32()),
                 "name": ["New York Yankees", "Boston Red Sox"],
                 "abbreviation": ["NYY", "BOS"],
                 "team_code": ["nya", "bos"],

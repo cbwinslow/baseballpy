@@ -21,7 +21,7 @@ from `docs/agents/BACKLOG.md`; this file shows where everything lives.
 | `fangraphs-ingestion` | 5 | 6 | 25 |
 | `kalshi-ingestion` | 7 | 13 | 25 |
 | `lahman-database` | 12 | 19 | 31 |
-| `lake-access` | 19 | 28 | 74 |
+| `lake-access` | 20 | 29 | 75 |
 | `mlb-api-ingestion` | 34 | 48 | 66 |
 | `multi-target-sinks` | 3 | 4 | 4 |
 | `polymarket-ingestion` | 5 | 5 | 15 |
@@ -47,13 +47,12 @@ currency = uses the shared `is_current()` check; fingerprints = stores upstream 
 
 ## Active changes (`openspec/changes/`)
 
-101 changes are archived under `openspec/changes/archive/`.
+102 changes are archived under `openspec/changes/archive/`.
 
 | Change | Tasks done | Tasks open | Open leaf tasks |
 |---|---|---|---|
 | `column-descriptions-retrosheet-and-leaderboards` | 5 | 4 | 1.3, 3.1 |
 | `download-throughput` | 9 | 0 | none |
-| `duckdb-1x-season-filter` | 0 | 1 | 1.1 |
 | `easy-downloads` | 5 | 0 | none |
 | `fangraphs-and-bref` | 5 | 2 | 2.2, 3.2 |
 | `finish-mlb-history` | 16 | 3 | 2.1, 4.1, 5.1 |
@@ -221,6 +220,7 @@ currency = uses the shared `is_current()` check; fingerprints = stores upstream 
 - ADR 150: The Official Specs Are The Contract; The Vendor Python SDKs Are Not Runtime Dependencies
 - ADR 151: The Reconnect Snapshot Runs Beside The Read Loop
 - ADR 152: A Failed Reconnect Snapshot Never Stops The Recording
+- ADR 153: A Wide Season Column Is Read In Its Own Type And Cast
 
 ## Documentation pages (`docs/`)
 

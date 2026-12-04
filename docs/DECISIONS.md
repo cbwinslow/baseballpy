@@ -1358,3 +1358,9 @@ only) and the socket keeps recording. The host lock stays: it protects the provi
 Consequences: a second recorder of the same provider usually gets no REST books after a reconnect. The live feed
 sends full `book` messages on subscribe, so the books are not lost.
 
+## ADR 153: A Wide Season Column Is Read In Its Own Type And Cast
+**Date:** 2026-12-04. **Context:** DuckDB 1.x raises an internal error for a window plus season filter over one Parquet
+file whose INTEGER or BIGINT `season` column is read as SMALLINT through `hive_types`. The package allows DuckDB 1.x
+and CPUs without AVX2 cannot run 2.0.0. **Decision:** views take the file's `season` type from the registered schema,
+use it in `hive_types`, and cast to SMALLINT in the `SELECT`. **Consequences:** same column type for every user; no
+rewrite of data files; views must be re-synced (`baseballpy db sync`) to pick it up.
