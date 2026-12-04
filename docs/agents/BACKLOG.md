@@ -738,6 +738,7 @@ training). Read-only; no key in the repo; Claude never handles the owner's key. 
 | B-513 | `market-recorder 5.3`: `verify-roundtrip` count checks for the `ws_*` journal tables (independent JSON count of matching frames versus stored rows) | READY | after B-496; `verify-roundtrip kalshi polymarket` lists no `ws_*` table as skipped |
 | B-515 | market-recorder 5.5: read the live feed while the reconnect snapshot runs (soak 2 slow-consumer loops) | DONE (ADR 151; test and live reconnect, first read after 0.6 s) | evidence in design.md |
 | B-516 | market-recorder 5.6: a failed reconnect snapshot never stops the recorder (soak 2 HostBusyError crash) | DONE (ADR 152; test reproduces the crash and passes) | evidence in design.md |
+| B-517 | `duckdb-1x-season-filter 1.1`: season filter over a windowed partitioned view crashes DuckDB 1.x (`bb.games(season=)`; found on the homelab) | READY | `tests/test_crosswalk.py` passes with duckdb 1.5.4 and the locked version |
 | B-514 | market-recorder 5.4: close the gaps found against the official Kalshi and Polymarket websocket specs (contract test of spec fields against our `ws_*` columns, Polymarket `custom_feature_enabled` plus four new event tables, Kalshi `market_lifecycle_v2` channel and table) | DONE (tests/test_market_spec_contract.py; live run filled 4 of 5 new tables) | after B-496 and ADR 150 accepted; contract test passes and a short live run fills each new table |
 
 ## AK. Market history follow-ups (`market-history-followups`, requests R2, R3, R5, R6, R7 of mlbpy)

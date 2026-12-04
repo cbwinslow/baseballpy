@@ -53,6 +53,7 @@ currency = uses the shared `is_current()` check; fingerprints = stores upstream 
 |---|---|---|---|
 | `column-descriptions-retrosheet-and-leaderboards` | 5 | 4 | 1.3, 3.1 |
 | `download-throughput` | 9 | 0 | none |
+| `duckdb-1x-season-filter` | 0 | 1 | 1.1 |
 | `easy-downloads` | 5 | 0 | none |
 | `fangraphs-and-bref` | 5 | 2 | 2.2, 3.2 |
 | `finish-mlb-history` | 16 | 3 | 2.1, 4.1, 5.1 |
