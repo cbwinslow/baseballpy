@@ -1059,6 +1059,64 @@ async def test_reconnect_awaits_snapshot_only_after_first_connect(tmp_path: Path
 
 
 @pytest.mark.asyncio
+async def test_live_messages_are_read_while_the_snapshot_is_still_running(tmp_path: Path) -> None:
+    conn_count = 0
+    cancelled = False
+    got_live = asyncio.Event()
+
+    async def never_returns() -> list[bytes]:
+        nonlocal cancelled
+        try:
+            await asyncio.Event().wait()
+        except asyncio.CancelledError:
+            cancelled = True
+            raise
+        return []
+
+    def on_msg(payload: bytes) -> None:
+        if payload == b"after":
+            got_live.set()
+
+    async def handler(connection: ServerConnection) -> None:
+        nonlocal conn_count
+        conn_count += 1
+        await connection.recv()
+        if conn_count == 1:
+            await connection.send("first")
+            await connection.close()
+        else:
+            await connection.send("after")
+            await connection.wait_closed()
+
+    async with _ws_server(handler) as url:
+        spec = SocketSpec(
+            name="poly-slow-snap",
+            source="polymarket",
+            channel="market",
+            url=url,
+            subscribe=lambda: ["SUB:snap"],
+            allow_send=lambda text: text.startswith("SUB"),
+            check=on_msg,
+            snapshot=never_returns,
+        )
+        lake, _, _, recorder = _make_recorder(tmp_path, [spec])
+        stop = asyncio.Event()
+        task = asyncio.create_task(recorder.run(stop))
+        try:
+            async with asyncio.timeout(10):
+                await got_live.wait()
+                stop.set()
+                await task
+        finally:
+            if not task.done():
+                task.cancel()
+
+    assert cancelled
+    journals = _read_journals(lake, "polymarket")
+    assert b"after" in [r.payload for r in journals[1][2]]
+
+
+@pytest.mark.asyncio
 async def test_audit_records_connect_gap_and_stop(tmp_path: Path) -> None:
     conn_count = 0
     got_second = asyncio.Event()

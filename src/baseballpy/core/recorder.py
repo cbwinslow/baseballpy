@@ -593,14 +593,12 @@ class Recorder:
 
         await self._send_frames(spec, socket, writer, stats, active, spec.subscribe())
 
-        if state.previous_connection_id is not None and spec.snapshot is not None:
-            snapshots = await spec.snapshot()
-            for snap_payload in snapshots:
-                snap_rec = await self._append_record(writer, stats, "snapshot", snap_payload)
-                active.last_record_us = snap_rec.arrival_us
-
         try:
             async with asyncio.TaskGroup() as tg:
+                if state.previous_connection_id is not None and spec.snapshot is not None:
+                    tg.create_task(
+                        self._snapshot_beside_reads(spec.snapshot, writer, stats, active)
+                    )
                 tg.create_task(self._flush_loop(writer, active))
                 if spec.text_ping is not None:
                     tg.create_task(self._ping_loop(spec, socket, writer, stats, active))
@@ -610,6 +608,33 @@ class Recorder:
             if forbidden is not None:
                 raise forbidden from eg
             raise
+
+    async def _snapshot_beside_reads(
+        self,
+        snapshot: Callable[[], Awaitable[Sequence[bytes]]],
+        writer: MarketJournalWriter,
+        stats: SocketStats,
+        active: _ActiveConn,
+    ) -> None:
+        """Journal the REST snapshot while the read loop runs; give up when the connection ends.
+
+        Fetching hundreds of books takes seconds. A socket that is not read for that long is closed by
+        the server as a slow consumer, so the fetch never comes before the first read (ADR 151).
+        """
+
+        async def fetch() -> Sequence[bytes]:
+            return await snapshot()
+
+        fetch_task = asyncio.create_task(fetch())
+        ended_task = asyncio.create_task(active.conn_done.wait())
+        try:
+            await asyncio.wait({fetch_task, ended_task}, return_when=asyncio.FIRST_COMPLETED)
+            if fetch_task.done():
+                for payload in fetch_task.result():
+                    await self._append_record(writer, stats, "snapshot", payload)
+        finally:
+            await _cancel_task(fetch_task)
+            await _cancel_task(ended_task)
 
     async def _flush_loop(self, writer: MarketJournalWriter, active: _ActiveConn) -> None:
         """Flush buffered journal records periodically until the connection ends."""

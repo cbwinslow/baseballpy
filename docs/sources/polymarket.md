@@ -55,7 +55,7 @@ real messages in `tests/fixtures/market_ws/`.
   - `price_change`: `market`, `price_changes` (list of `asset_id`, `price`, `size`, `side`, `hash`, `best_bid`, `best_ask`).
   - `last_trade_price`: `market`, `asset_id`, `price`, `size`, `side`, `fee_rate_bps`, `timestamp`, `transaction_hash`.
   - Provider `timestamp` is epoch **milliseconds** as text (13 digits). There is **no sequence number**; `hash` is a content
-    hash, so a gap cannot be proven from it. A gap is handled by a reconnect plus a fresh `book` snapshot (and the REST snapshot).
+    hash, so a gap cannot be proven from it. A gap is handled by a reconnect plus a fresh `book` snapshot (and the REST snapshot, which is fetched while the live feed is read, so its records can sit between live messages; order them by the book's own timestamp).
   - Rate seen: 6 of the busiest markets gave 100 messages per second (about 64 KB per second, 3.8 MB a minute); `price_change`
     is 98 percent of the messages.
   - Keepalive: send the text `PING`; the server answers the text `PONG` (not JSON). Tested on an idle market.

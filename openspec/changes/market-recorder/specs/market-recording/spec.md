@@ -21,6 +21,15 @@ limit MUST be treated as dropped. A detected sequence gap MUST write a marker an
 - **THEN** each event produces a gap marker, the recorder is connected again each time, the subscriptions are sent again, and no message received after the gap is lost
 - Will be verified by `tests/test_market_recorder.py::test_a_dropped_socket_reconnects_and_writes_a_gap_marker`, `tests/test_market_recorder.py::test_silence_triggers_the_watchdog` and `tests/test_market_recorder.py::test_a_sequence_gap_resubscribes_and_writes_a_marker`.
 
+### Requirement: A Snapshot After A Reconnect Does Not Delay The Live Feed
+The recorder MUST read and journal live messages while the REST snapshot of a reconnected socket is still being
+fetched, and MUST cancel the fetch when that connection ends.
+
+#### Scenario: Slow snapshot
+- **WHEN** a reconnected socket's snapshot has not returned and the server sends messages
+- **THEN** those messages are journalled at once, and stopping the recorder cancels the unfinished snapshot
+- Verified by `tests/test_market_recorder.py::test_live_messages_are_read_while_the_snapshot_is_still_running`.
+
 ### Requirement: The Recorder Is Read-Only And Holds No Secret
 The recorder MUST send only subscription management messages and heartbeats, MUST NOT import any order route, and
 MUST NOT write the key id, the signature or the private key to the journal, the audit log, the quarantine, logs or

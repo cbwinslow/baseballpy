@@ -62,6 +62,10 @@ Target: slices 1 to 7.2 done before February 2027 (spring training).
   `ws_*` tables; Polymarket subscribe frames set `custom_feature_enabled` (allow-list and tests updated); new tables
   `ws_best_bid_ask`, `ws_tick_size_changes`, `ws_new_markets`, `ws_market_resolved`; the Kalshi `market_lifecycle_v2` channel and
   table `ws_market_lifecycle`; docs regenerated. Done when the contract test passes and a short live run shows rows in each new table.
+- [x] 5.5 Never stop reading while the books are re-fetched (soak 2: 11 to 13 s stall after every reconnect, then the
+  server closed with 1013 `slow consumer`, in loops of up to 9). The REST snapshot runs beside the read loop and is
+  cancelled with the connection. Done when a test with a snapshot that never returns still journals the live messages,
+  and a live reconnect shows the first live message within 2 s of the subscribe.
 - [x] 6.1 Tests first and then the doc: `tests/test_market_time_join.py` replays a game journal and a market journal and
   joins them by arrival time with a DuckDB `ASOF JOIN`; the clock check is logged; the SQL is in `docs/QUICKSTART.md`.
   Done when the test passes (R4 Done-when).

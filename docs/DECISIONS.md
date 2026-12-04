@@ -1331,3 +1331,17 @@ Baseball data is frequently downloaded across multiple sessions (e.g. fetching 2
 - **Decision:** keep `websockets` (ADR 146) and our own `core/ws.py`, journal and normalizer. Treat the official AsyncAPI files and the official SDK's event models as the contract: a test compares the field lists of the specs (kept as small JSON extracts with their source URLs) with the columns of our typed tables, so a field the provider adds or we forgot shows up as a failing test instead of a silent `_extras` entry. Close the gaps found by that comparison: Polymarket `custom_feature_enabled` in the subscribe frame (without it `best_bid_ask`, `new_market` and `market_resolved` are never sent) and typed tables for `best_bid_ask`, `tick_size_change`, `new_market` and `market_resolved`; the Kalshi `market_lifecycle_v2` channel (open, close, settle and determination times) and its table.
 - **Consequences:** no new runtime dependency; the SDKs may be installed in a scratch environment to read their models (`uv run --with polymarket-client`), never in the project environment. If a vendor SDK later drops the conflicting pins and keeps raw bytes available, this is revisited.
 - **Alternatives rejected:** depend on `polymarket-client` (version conflicts, heavy crypto stack, no raw bytes); use `kalshi_python_sync` (Python 3.13 only, REST only, bypasses `core/http.py`); build on a trading framework (`flumine`, NautilusTrader, `hftbacktest`): they are made to place orders, and our product is the data layer they could read from.
+
+## ADR 151: The Reconnect Snapshot Runs Beside The Read Loop
+
+Status: Accepted (owner asked for the drops to be fixed, 2026-12-03).
+
+Context: after a reconnect the recorder fetched up to 500 REST order books before reading the socket. In soak 2 every
+reconnect had 11 to 13 s without a read and was then closed, 7 times with code 1013 `slow consumer: send buffer full`,
+in loops of up to 9 reconnects.
+
+Decision: the snapshot is a task next to the reader, the flusher and the pinger, and is cancelled with the connection.
+
+Consequences: `snapshot` records can now sit between live messages in a journal. Consumers must order a REST book
+against deltas by the book's own timestamp, not by its position in the journal.
+

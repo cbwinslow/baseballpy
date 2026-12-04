@@ -288,3 +288,18 @@ sockets, no sports socket) and Polymarket NHL (360 tokens plus the sports socket
   0 journals unreadable. Not yet done: replay-hash comparison for this run.
 - **Disk.** Free space fell to 2.1 GB at the end. Soak 1 journals (about 6.4 GB, 54 files) were copied to
   `~/baseballpy-archive/soak1` on the homelab, verified by SHA-256 of every file, then removed locally (8.3 GB free).
+
+## Evidence log: slice 5.5, the reconnect stall (2026-12-03)
+
+- **Root cause, from the soak 2 journals** (`~/.baseballpy/raw/polymarket/_market_ws`): every reconnected market socket
+  read its first live message 11 to 13 s after the subscribe (the time to fetch 420 to 498 REST books), and 14 of those
+  connections ended 13 to 16 s after the subscribe. Long-lived first connections read after 0.5 s. So one drop started
+  a loop (up to 9 reconnects on `market-0`).
+- **Fix:** ADR 151, the snapshot runs beside the read loop. Test:
+  `test_live_messages_are_read_while_the_snapshot_is_still_running` (failed before, passes after).
+- **Live check** (500 NBA and NHL tokens, 90 s, one forced reconnect): first live message 0.60 s after the subscribe,
+  the 500 snapshots finished at 12.2 s, queue high water 541 of 1,000, 36,094 live messages on the second connection.
+- **Read speed, local replay of real payloads** (mean 615 bytes, 3 sockets, test server in the same process):
+  180,000 messages in 17.0 s (10,575 msg/s), queue high water 246. Not changed.
+- **Not proven:** why the *first* drop of a burst happens (the two busiest sockets peaked near 9,000 to 11,000 msg/s
+  each). The next long recording shows whether single drops remain.
