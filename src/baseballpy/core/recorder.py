@@ -597,7 +597,7 @@ class Recorder:
             async with asyncio.TaskGroup() as tg:
                 if state.previous_connection_id is not None and spec.snapshot is not None:
                     tg.create_task(
-                        self._snapshot_beside_reads(spec.snapshot, writer, stats, active)
+                        self._snapshot_beside_reads(spec, spec.snapshot, writer, stats, active)
                     )
                 tg.create_task(self._flush_loop(writer, active))
                 if spec.text_ping is not None:
@@ -611,6 +611,7 @@ class Recorder:
 
     async def _snapshot_beside_reads(
         self,
+        spec: SocketSpec,
         snapshot: Callable[[], Awaitable[Sequence[bytes]]],
         writer: MarketJournalWriter,
         stats: SocketStats,
@@ -620,6 +621,8 @@ class Recorder:
 
         Fetching hundreds of books takes seconds. A socket that is not read for that long is closed by
         the server as a slow consumer, so the fetch never comes before the first read (ADR 151).
+        A fetch that raises is logged and audited, never fatal: the live feed is the recording and
+        the snapshot only an extra (ADR 152).
         """
 
         async def fetch() -> Sequence[bytes]:
@@ -629,11 +632,24 @@ class Recorder:
         ended_task = asyncio.create_task(active.conn_done.wait())
         try:
             await asyncio.wait({fetch_task, ended_task}, return_when=asyncio.FIRST_COMPLETED)
-            if fetch_task.done():
+            if not fetch_task.done():
+                return
+            failure = fetch_task.exception()
+            if failure is None:
                 for payload in fetch_task.result():
                     await self._append_record(writer, stats, "snapshot", payload)
+                return
+            if isinstance(failure, ExceptionGroup):
+                failure = _first_leaf(failure)
+            # the type name only: an exception message may quote a request and its headers
+            name = type(failure).__name__
+            logger.warning("socket %s snapshot failed (%s); still recording", spec.name, name)
+            await self._log_audit(
+                _build_audit_event("ws_snapshot", spec, STATUS_FAILURE, error=name)
+            )
         finally:
-            await _cancel_task(fetch_task)
+            if not fetch_task.done():
+                await _cancel_task(fetch_task)
             await _cancel_task(ended_task)
 
     async def _flush_loop(self, writer: MarketJournalWriter, active: _ActiveConn) -> None:

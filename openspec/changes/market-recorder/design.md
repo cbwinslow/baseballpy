@@ -303,3 +303,11 @@ sockets, no sports socket) and Polymarket NHL (360 tokens plus the sports socket
   180,000 messages in 17.0 s (10,575 msg/s), queue high water 246. Not changed.
 - **Not proven:** why the *first* drop of a burst happens (the two busiest sockets peaked near 9,000 to 11,000 msg/s
   each). The next long recording shows whether single drops remain.
+
+## Evidence log: slice 5.6, the second-recorder crash (2026-12-03)
+
+- **Cause** (traceback in the soak 2 log): the reconnect snapshot asked `clob.polymarket.com` while another recorder
+  process held the host lock; the `HostBusyError` was not caught and ended all sockets of that process.
+- **Fix:** ADR 152. `test_a_failing_snapshot_is_audited_and_recording_continues` reproduced the crash before the fix
+  and passes after it.
+- **Not run live:** two recorders side by side were not repeated.

@@ -22,6 +22,10 @@ This board coordinates parallel and multi-session AI agents (Claude Code, Gemini
 
 ## Recent Completed Handoffs
 
+- **2026-12-04 01:51 UTC [blain]:**
+  - **Tasks:** `B-516`.
+  - **Summary:** market-recorder 5.6: failed snapshot is audited, recording continues (ADR 152); full suite passed
+
 - **2026-12-04 01:31 UTC [blain]:**
   - **Tasks:** `B-515`.
   - **Summary:** market-recorder 5.5: snapshot runs beside the read loop (ADR 151); 2303 passed, live reconnect read after 0.6 s

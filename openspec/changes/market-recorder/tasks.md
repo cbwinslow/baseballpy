@@ -66,6 +66,9 @@ Target: slices 1 to 7.2 done before February 2027 (spring training).
   server closed with 1013 `slow consumer`, in loops of up to 9). The REST snapshot runs beside the read loop and is
   cancelled with the connection. Done when a test with a snapshot that never returns still journals the live messages,
   and a live reconnect shows the first live message within 2 s of the subscribe.
+- [x] 5.6 A failed reconnect snapshot never stops the recorder (soak 2: the second Polymarket recorder died with
+  `HostBusyError` after 3 hours). The failure is logged and written to the audit log. Done when a test with a snapshot
+  that raises keeps recording and finds the audit record.
 - [x] 6.1 Tests first and then the doc: `tests/test_market_time_join.py` replays a game journal and a market journal and
   joins them by arrival time with a DuckDB `ASOF JOIN`; the clock check is logged; the SQL is in `docs/QUICKSTART.md`.
   Done when the test passes (R4 Done-when).

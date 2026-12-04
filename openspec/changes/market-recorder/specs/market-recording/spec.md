@@ -30,6 +30,15 @@ fetched, and MUST cancel the fetch when that connection ends.
 - **THEN** those messages are journalled at once, and stopping the recorder cancels the unfinished snapshot
 - Verified by `tests/test_market_recorder.py::test_live_messages_are_read_while_the_snapshot_is_still_running`.
 
+### Requirement: A Failed Snapshot Never Stops The Recording
+A reconnect snapshot that raises MUST be logged and written to the audit log with the error, and the socket MUST
+keep recording. The live feed sends full books on subscribe, so the REST snapshot is only an extra.
+
+#### Scenario: Snapshot raises
+- **WHEN** the snapshot of a reconnected socket raises
+- **THEN** later live messages are still journalled and a failed `ws_snapshot` audit event names the error
+- Verified by `tests/test_market_recorder.py::test_a_failing_snapshot_is_audited_and_recording_continues`.
+
 ### Requirement: The Recorder Is Read-Only And Holds No Secret
 The recorder MUST send only subscription management messages and heartbeats, MUST NOT import any order route, and
 MUST NOT write the key id, the signature or the private key to the journal, the audit log, the quarantine, logs or

@@ -1345,3 +1345,16 @@ Decision: the snapshot is a task next to the reader, the flusher and the pinger,
 Consequences: `snapshot` records can now sit between live messages in a journal. Consumers must order a REST book
 against deltas by the book's own timestamp, not by its position in the journal.
 
+## ADR 152: A Failed Reconnect Snapshot Never Stops The Recording
+
+Status: Accepted (owner asked for the crash to be fixed, 2026-12-03).
+
+Context: in soak 2 a second Polymarket recorder died after 3 hours: its reconnect snapshot needed
+`clob.polymarket.com`, whose per-process host lock the first recorder held, and the error stopped every socket.
+
+Decision: any error from a snapshot is logged and written to the audit log (`ws_snapshot`, `FAILURE`, exception type
+only) and the socket keeps recording. The host lock stays: it protects the provider's rate limit.
+
+Consequences: a second recorder of the same provider usually gets no REST books after a reconnect. The live feed
+sends full `book` messages on subscribe, so the books are not lost.
+

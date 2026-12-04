@@ -20,6 +20,7 @@ from websockets.asyncio.server import ServerConnection, serve
 
 from baseballpy.core.audit import AuditLogger
 from baseballpy.core.config import MARKET_WS_DIRNAME, AuditConfig, LakeConfig, QuarantineConfig
+from baseballpy.core.hostlock import HostBusyError
 from baseballpy.core.marketjournal import MarketJournalWriter, MarketRecord, read_market_journal
 from baseballpy.core.quarantine import Quarantine
 from baseballpy.core.recorder import ForbiddenSend, Recorder, SocketSpec, SocketStats
@@ -1114,6 +1115,69 @@ async def test_live_messages_are_read_while_the_snapshot_is_still_running(tmp_pa
     assert cancelled
     journals = _read_journals(lake, "polymarket")
     assert b"after" in [r.payload for r in journals[1][2]]
+
+
+@pytest.mark.asyncio
+async def test_a_failing_snapshot_is_audited_and_recording_continues(tmp_path: Path) -> None:
+    conn_count = 0
+    failed = asyncio.Event()
+    got_late = asyncio.Event()
+
+    async def busy_snapshot() -> list[bytes]:
+        failed.set()
+        raise HostBusyError("another process is downloading from this host")
+
+    def on_msg(payload: bytes) -> None:
+        if payload == b"late":
+            got_late.set()
+
+    async def handler(connection: ServerConnection) -> None:
+        nonlocal conn_count
+        conn_count += 1
+        await connection.recv()
+        if conn_count == 1:
+            await connection.send("first")
+            await connection.close()
+        else:
+            await failed.wait()
+            await asyncio.sleep(0.05)
+            await connection.send("late")
+            await connection.wait_closed()
+
+    audit = AuditLogger(AuditConfig(base_dir=tmp_path))
+    async with _ws_server(handler) as url:
+        spec = SocketSpec(
+            name="poly-busy-snap",
+            source="polymarket",
+            channel="market",
+            url=url,
+            subscribe=lambda: ["SUB:snap"],
+            allow_send=lambda text: text.startswith("SUB"),
+            check=on_msg,
+            snapshot=busy_snapshot,
+        )
+        lake, _, _, recorder = _make_recorder(tmp_path, [spec], audit=audit)
+        stop = asyncio.Event()
+        task = asyncio.create_task(recorder.run(stop))
+        try:
+            async with asyncio.timeout(10):
+                await got_late.wait()
+                stop.set()
+                await task
+        finally:
+            if not task.done():
+                task.cancel()
+
+    assert conn_count == 2
+    assert b"late" in [r.payload for r in _read_journals(lake, "polymarket")[1][2]]
+    events = [
+        json.loads(line)
+        for path in tmp_path.rglob("audit.jsonl")
+        for line in path.read_text(encoding="utf-8").splitlines()
+    ]
+    snapshots = [e for e in events if e["operation"] == "ws_snapshot"]
+    assert [e["status"] for e in snapshots] == ["FAILURE"]
+    assert "HostBusyError" in snapshots[0]["error"]
 
 
 @pytest.mark.asyncio
