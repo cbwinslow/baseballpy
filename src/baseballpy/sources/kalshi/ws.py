@@ -37,8 +37,11 @@ CHANNELS: dict[str, str] = {
 GLOBAL_KINDS: frozenset[str] = frozenset({"lifecycle"})
 DEFAULT_KINDS: tuple[str, ...] = ("ticker", "trade", "book", "lifecycle")
 _GLOBAL_CHANNELS = frozenset(CHANNELS[kind] for kind in GLOBAL_KINDS)
-#: frame types that carry a gapless ``seq`` per ``sid`` (``market_lifecycle_v2`` and ``event_lifecycle`` share one counter)
-_SEQUENCED_TYPES = frozenset({"trade", "market_lifecycle_v2", "event_lifecycle"})
+#: frame types the official spec gives a ``seq`` (besides ``orderbook_*``): one without it is damaged. The four
+#: lifecycle-channel types share one gapless counter per ``sid``
+_SEQUENCED_TYPES = frozenset(
+    {"trade", "market_lifecycle_v2", "event_lifecycle", "milestone_updated", "event_fee_update"}
+)
 
 DEFAULT_MAX_TICKERS_PER_SOCKET = 100
 MARKET_LOOKBACK_HOURS = 12.0
@@ -176,14 +179,17 @@ def check_kalshi_frame(payload: bytes) -> None:
 
 
 def kalshi_sequence(payload: bytes) -> int | None:
-    """Extract the integer ``seq`` from ``trade``, ``orderbook_*`` and lifecycle frames, else ``None``."""
+    """Return the frame's integer ``seq``, else ``None``.
+
+    Any frame that carries one counts, so a message type Kalshi adds later cannot look like a gap.
+    """
     decoded = _decode_kalshi_frame(payload)
     frame_type = str(decoded["type"])
-    if frame_type in _SEQUENCED_TYPES or frame_type.startswith("orderbook_"):
-        seq = decoded.get("seq")
-        if not isinstance(seq, int) or isinstance(seq, bool):
-            raise ValueError(f"kalshi {frame_type} frame missing integer 'seq'")
+    seq = decoded.get("seq")
+    if isinstance(seq, int) and not isinstance(seq, bool):
         return seq
+    if frame_type in _SEQUENCED_TYPES or frame_type.startswith("orderbook_"):
+        raise ValueError(f"kalshi {frame_type} frame missing integer 'seq'")
     return None
 
 

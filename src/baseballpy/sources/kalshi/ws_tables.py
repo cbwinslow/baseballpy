@@ -113,6 +113,78 @@ WS_MARKET_LIFECYCLE = MarketTable(
     ),
 )
 
+
+def _lifecycle_table(name: str, frame_type: str, columns: tuple[Column, ...]) -> MarketTable:
+    """One more message type of the ``market_lifecycle_v2`` channel (they share ``sid`` and ``seq``)."""
+    return MarketTable(
+        source=SOURCE,
+        name=name,
+        channel="lifecycle",
+        selector=lambda frame: frame.get("type") == frame_type,
+        provider_ts=(),
+        discriminants=(("type",),),
+        columns=(
+            Column("sid", pa.int64(), ("sid",)),
+            Column("seq", pa.int64(), ("seq",)),
+            Column("sending_ts_ms", pa.int64(), ("sending_ts_ms",)),
+            *columns,
+        ),
+    )
+
+
+WS_EVENT_LIFECYCLE = _lifecycle_table(
+    "ws_event_lifecycle",
+    "event_lifecycle",
+    (
+        Column("event_ticker", pa.string(), ("msg", "event_ticker")),
+        Column("series_ticker", pa.string(), ("msg", "series_ticker")),
+        Column("exchange_index", pa.int64(), ("msg", "exchange_index")),
+        Column("title", pa.string(), ("msg", "title")),
+        Column("subtitle", pa.string(), ("msg", "subtitle")),
+        Column("collateral_return_type", pa.string(), ("msg", "collateral_return_type")),
+        Column("strike_date", pa.int64(), ("msg", "strike_date")),
+        Column("strike_period", pa.string(), ("msg", "strike_period")),
+    ),
+)
+
+#: ``details`` and ``source_ids`` differ by milestone type and stay in ``_extras``
+WS_MILESTONES = _lifecycle_table(
+    "ws_milestones",
+    "milestone_updated",
+    (
+        Column("milestone_id", pa.string(), ("msg", "milestone_id")),
+        Column("last_updated_ts_us", pa.int64(), ("msg", "last_updated_ts_us")),
+        Column("category", pa.string(), ("msg", "milestone", "category")),
+        Column("milestone_type", pa.string(), ("msg", "milestone", "type")),
+        Column("title", pa.string(), ("msg", "milestone", "title")),
+        Column("notification_message", pa.string(), ("msg", "milestone", "notification_message")),
+        Column("start_date", pa.string(), ("msg", "milestone", "start_date")),
+        Column("end_date", pa.string(), ("msg", "milestone", "end_date")),
+        Column("last_updated_ts", pa.string(), ("msg", "milestone", "last_updated_ts")),
+        Column("source_id", pa.string(), ("msg", "milestone", "source_id")),
+        Column(
+            "primary_event_tickers",
+            pa.list_(pa.string()),
+            ("msg", "milestone", "primary_event_tickers"),
+        ),
+        Column(
+            "related_event_tickers",
+            pa.list_(pa.string()),
+            ("msg", "milestone", "related_event_tickers"),
+        ),
+    ),
+)
+
+WS_EVENT_FEES = _lifecycle_table(
+    "ws_event_fees",
+    "event_fee_update",
+    (
+        Column("event_ticker", pa.string(), ("msg", "event_ticker")),
+        Column("fee_type_override", pa.string(), ("msg", "fee_type_override")),
+        Column("fee_multiplier_override", pa.float64(), ("msg", "fee_multiplier_override")),
+    ),
+)
+
 WS_GAPS = make_gap_table(SOURCE)
 
 KALSHI_WS_TABLES: tuple[MarketTable, ...] = (
@@ -120,6 +192,9 @@ KALSHI_WS_TABLES: tuple[MarketTable, ...] = (
     WS_TRADES,
     WS_BOOK_EVENTS,
     WS_MARKET_LIFECYCLE,
+    WS_EVENT_LIFECYCLE,
+    WS_MILESTONES,
+    WS_EVENT_FEES,
     WS_GAPS,
 )
 
@@ -128,6 +203,9 @@ KALSHI_WS_DESCRIPTIONS: dict[str, str] = {
     "ws_trades": "Kalshi websocket trade executions (price, size, taker side, block flag).",
     "ws_book_events": "Kalshi websocket order-book snapshot and delta events.",
     "ws_market_lifecycle": "Kalshi websocket market lifecycle events (created, activated, closed, determined, settled) for all markets.",
+    "ws_event_lifecycle": "Kalshi websocket new-event announcements (lifecycle channel).",
+    "ws_milestones": "Kalshi websocket milestone updates: the full milestone (game or one-off) after a change.",
+    "ws_event_fees": "Kalshi websocket event fee override changes (null means cleared).",
     "ws_gaps": "Kalshi websocket reconnect and sequence-gap markers recorded by the market recorder.",
 }
 
@@ -137,8 +215,11 @@ __all__ = [
     "KALSHI_WS_TABLES",
     "SOURCE",
     "WS_BOOK_EVENTS",
+    "WS_EVENT_FEES",
+    "WS_EVENT_LIFECYCLE",
     "WS_GAPS",
     "WS_MARKET_LIFECYCLE",
+    "WS_MILESTONES",
     "WS_TICKER",
     "WS_TRADES",
 ]

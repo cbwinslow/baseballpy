@@ -60,7 +60,7 @@
 Evidence: `docs/kalshi_ws_probe.json`, `scripts/probe_kalshi_ws.py` (runs with the owner's key from the environment; prints and saves no key, signature or header),
 real messages in `tests/fixtures/market_ws/kalshi_examples.jsonl`.
 
-**Official spec and the lifecycle channel (2026-11-19, task market-recorder 5.4, ADR 150).** Kalshi publishes the websocket as `https://docs.kalshi.com/asyncapi.yaml`; a test compares its field lists with our columns (`tests/test_market_spec_contract.py`). The public channel `market_lifecycle_v2` (market created, activated, deactivated, close date updated, determined, settled) takes **no ticker list**: it carries every market on Kalshi, so one extra socket (`kalshi-lifecycle`) is recorded and its table `ws_market_lifecycle` holds all of them; filter by `market_ticker`. Times are Unix seconds as sent; `additional_metadata` and `price_ranges` stay in `_extras`. The other frames of that channel (`market_metadata_updated`, event creation and fee updates) stay in the journal for now.
+**Official spec and the lifecycle channel (2026-11-19, task market-recorder 5.4, ADR 150).** Kalshi publishes the websocket as `https://docs.kalshi.com/asyncapi.yaml`; a test compares its field lists with our columns (`tests/test_market_spec_contract.py`). The public channel `market_lifecycle_v2` (market created, activated, deactivated, close date updated, determined, settled) takes **no ticker list**: it carries every market on Kalshi, so one extra socket (`kalshi-lifecycle`) is recorded and its table `ws_market_lifecycle` holds all of them; filter by `market_ticker`. Times are Unix seconds as sent; `additional_metadata` and `price_ranges` stay in `_extras`. `market_metadata_updated` frames share the market table. Since 2026-12-04 (task 5.7) the other message types have their own tables: `ws_event_lifecycle` (new events), `ws_milestones` (milestone updates; `details` and `source_ids` stay in `_extras`) and `ws_event_fees` (fee overrides). All of them share one `seq` per `sid`, so any frame with a `seq` counts toward it.
 
 - **Socket** `wss://api.elections.kalshi.com/trade-api/ws/v2`. The handshake is signed like a REST call (`KalshiSigner.headers("GET", "/trade-api/ws/v2")`, three `KALSHI-ACCESS-*` headers); it was accepted.
 - **Commands used** (read-only): `{"id": n, "cmd": "subscribe", "params": {"channels": [...], "market_tickers": [...]}}` answered by `{"type": "subscribed", "id", "msg": {"channel", "sid"}}`;
@@ -435,3 +435,98 @@ Kalshi websocket market lifecycle events (created, activated, closed, determined
 | `_extras` | string | yes | — | Upstream fields without a typed column, as JSON (schema-drift safety net). (authored) |
 
 <!-- END GENERATED:kalshi.ws_market_lifecycle -->
+
+<!-- BEGIN GENERATED:kalshi.ws_event_lifecycle -->
+### Dataset: ws_event_lifecycle
+
+Kalshi websocket new-event announcements (lifecycle channel).
+
+- **View:** `kalshi_ws_event_lifecycle`
+- **Processed path:** `processed/kalshi/ws_event_lifecycle/part-<chunk>.parquet`
+- **Partitioning:** none (flat)
+- **Key:** `connection_id`, `conn_seq`, `row_index`
+
+| Column | Type | Nullable | Upstream name | Description |
+| --- | --- | --- | --- | --- |
+| `arrival_us` | timestamp[us, tz=UTC] | yes | — | TODO |
+| `connection_id` | string | yes | — | TODO |
+| `conn_seq` | int64 | yes | — | TODO |
+| `provider_ts_ms` | int64 | yes | — | TODO |
+| `row_index` | int32 | yes | — | TODO |
+| `sid` | int64 | yes | — | TODO |
+| `seq` | int64 | yes | — | TODO |
+| `sending_ts_ms` | int64 | yes | — | TODO |
+| `event_ticker` | string | yes | — | TODO |
+| `series_ticker` | string | yes | — | TODO |
+| `exchange_index` | int64 | yes | — | TODO |
+| `title` | string | yes | — | TODO |
+| `subtitle` | string | yes | — | TODO |
+| `collateral_return_type` | string | yes | — | TODO |
+| `strike_date` | int64 | yes | — | TODO |
+| `strike_period` | string | yes | — | TODO |
+| `_extras` | string | yes | — | Upstream fields without a typed column, as JSON (schema-drift safety net). (authored) |
+
+<!-- END GENERATED:kalshi.ws_event_lifecycle -->
+
+<!-- BEGIN GENERATED:kalshi.ws_milestones -->
+### Dataset: ws_milestones
+
+Kalshi websocket milestone updates: the full milestone (game or one-off) after a change.
+
+- **View:** `kalshi_ws_milestones`
+- **Processed path:** `processed/kalshi/ws_milestones/part-<chunk>.parquet`
+- **Partitioning:** none (flat)
+- **Key:** `connection_id`, `conn_seq`, `row_index`
+
+| Column | Type | Nullable | Upstream name | Description |
+| --- | --- | --- | --- | --- |
+| `arrival_us` | timestamp[us, tz=UTC] | yes | — | TODO |
+| `connection_id` | string | yes | — | TODO |
+| `conn_seq` | int64 | yes | — | TODO |
+| `provider_ts_ms` | int64 | yes | — | TODO |
+| `row_index` | int32 | yes | — | TODO |
+| `sid` | int64 | yes | — | TODO |
+| `seq` | int64 | yes | — | TODO |
+| `sending_ts_ms` | int64 | yes | — | TODO |
+| `milestone_id` | string | yes | — | TODO |
+| `last_updated_ts_us` | int64 | yes | — | TODO |
+| `category` | string | yes | — | TODO |
+| `milestone_type` | string | yes | — | TODO |
+| `title` | string | yes | — | TODO |
+| `notification_message` | string | yes | — | TODO |
+| `start_date` | string | yes | — | TODO |
+| `end_date` | string | yes | — | TODO |
+| `last_updated_ts` | string | yes | — | TODO |
+| `source_id` | string | yes | — | TODO |
+| `primary_event_tickers` | list<item: string> | yes | — | TODO |
+| `related_event_tickers` | list<item: string> | yes | — | TODO |
+| `_extras` | string | yes | — | Upstream fields without a typed column, as JSON (schema-drift safety net). (authored) |
+
+<!-- END GENERATED:kalshi.ws_milestones -->
+
+<!-- BEGIN GENERATED:kalshi.ws_event_fees -->
+### Dataset: ws_event_fees
+
+Kalshi websocket event fee override changes (null means cleared).
+
+- **View:** `kalshi_ws_event_fees`
+- **Processed path:** `processed/kalshi/ws_event_fees/part-<chunk>.parquet`
+- **Partitioning:** none (flat)
+- **Key:** `connection_id`, `conn_seq`, `row_index`
+
+| Column | Type | Nullable | Upstream name | Description |
+| --- | --- | --- | --- | --- |
+| `arrival_us` | timestamp[us, tz=UTC] | yes | — | TODO |
+| `connection_id` | string | yes | — | TODO |
+| `conn_seq` | int64 | yes | — | TODO |
+| `provider_ts_ms` | int64 | yes | — | TODO |
+| `row_index` | int32 | yes | — | TODO |
+| `sid` | int64 | yes | — | TODO |
+| `seq` | int64 | yes | — | TODO |
+| `sending_ts_ms` | int64 | yes | — | TODO |
+| `event_ticker` | string | yes | — | TODO |
+| `fee_type_override` | string | yes | — | TODO |
+| `fee_multiplier_override` | double | yes | — | TODO |
+| `_extras` | string | yes | — | Upstream fields without a typed column, as JSON (schema-drift safety net). (authored) |
+
+<!-- END GENERATED:kalshi.ws_event_fees -->

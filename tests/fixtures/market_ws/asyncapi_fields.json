@@ -98,6 +98,38 @@
     "seq",
     "sid",
     "type"
+   ],
+   "eventLifecycle": [
+    "msg.collateral_return_type",
+    "msg.event_ticker",
+    "msg.exchange_index",
+    "msg.series_ticker",
+    "msg.strike_date",
+    "msg.strike_period",
+    "msg.subtitle",
+    "msg.title",
+    "sending_ts_ms",
+    "seq",
+    "sid",
+    "type"
+   ],
+   "milestoneUpdated": [
+    "msg.last_updated_ts_us",
+    "msg.milestone",
+    "msg.milestone_id",
+    "sending_ts_ms",
+    "seq",
+    "sid",
+    "type"
+   ],
+   "eventFeeUpdate": [
+    "msg.event_ticker",
+    "msg.fee_multiplier_override",
+    "msg.fee_type_override",
+    "sending_ts_ms",
+    "seq",
+    "sid",
+    "type"
    ]
   },
   "source": "https://docs.kalshi.com/asyncapi.yaml"

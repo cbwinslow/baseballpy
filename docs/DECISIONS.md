@@ -1364,3 +1364,10 @@ file whose INTEGER or BIGINT `season` column is read as SMALLINT through `hive_t
 and CPUs without AVX2 cannot run 2.0.0. **Decision:** views take the file's `season` type from the registered schema,
 use it in `hive_types`, and cast to SMALLINT in the `SELECT`. **Consequences:** same column type for every user; no
 rewrite of data files; views must be re-synced (`baseballpy db sync`) to pick it up.
+
+## ADR 154: Any Kalshi Frame With A Sequence Number Counts Toward The Gap Check
+**Date:** 2026-12-04. **Context:** the recorder counted `seq` only for a list of frame types. `milestone_updated` was not
+on it, so each one looked like a gap and reconnected the lifecycle socket (297 connections in the soak 3 journals; with
+every type counted no connection lacks a number). **Decision:** every frame with an integer `seq` counts; the list only
+says which types are damaged without one. All lifecycle message types get typed tables. **Consequences:** a type Kalshi
+adds later does not cause reconnects; if one ever used a separate counter it would show as gaps and be seen.

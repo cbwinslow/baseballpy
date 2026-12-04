@@ -39,6 +39,14 @@ keep recording. The live feed sends full books on subscribe, so the REST snapsho
 - **THEN** later live messages are still journalled and a failed `ws_snapshot` audit event names the error
 - Verified by `tests/test_market_recorder.py::test_a_failing_snapshot_is_audited_and_recording_continues`.
 
+### Requirement: Every Sequenced Message Counts And Reaches A Table
+A Kalshi frame that carries a `seq` MUST count toward the sequence check whatever its type, so a message type is never taken for a gap. Every message of a recorded channel in the official spec MUST reach a typed table.
+
+#### Scenario: The lifecycle channel
+- **WHEN** an event, milestone or fee-update frame, or a frame of an unknown type with a `seq`, arrives
+- **THEN** it counts toward the sequence, and each spec message becomes a row of its table
+- Verified by `tests/test_market_spec_contract.py::test_every_lifecycle_channel_message_is_counted_and_reaches_its_table` and `tests/test_market_spec_contract.py::test_an_unknown_message_with_a_seq_still_counts`.
+
 ### Requirement: The Recorder Is Read-Only And Holds No Secret
 The recorder MUST send only subscription management messages and heartbeats, MUST NOT import any order route, and
 MUST NOT write the key id, the signature or the private key to the journal, the audit log, the quarantine, logs or

@@ -59,7 +59,7 @@ currency = uses the shared `is_current()` check; fingerprints = stores upstream 
 | `historical-backfill-plan` | 6 | 4 | 3.1, 3.2, 3.3 |
 | `live-mlb-capture` | 9 | 1 | 3.3 |
 | `market-history-followups` | 1 | 10 | 1.2, 1.3, 1.4, 2.1, 3.1, 3.2, 4.1, 4.2, 5.1, 6.1 |
-| `market-recorder` | 20 | 3 | 5.3, 7.3, 8.1 |
+| `market-recorder` | 20 | 4 | 5.3, 5.7, 7.3, 8.1 |
 | `market-sources` | 5 | 6 | 1.2, 2.4, 2.5, 3.1, 3.2, 4.1 |
 | `product-mandate-reproducible-outputs` | 8 | 0 | none |
 | `repo-hygiene-and-docs-sync` | 33 | 2 | 6.4 |
@@ -221,6 +221,7 @@ currency = uses the shared `is_current()` check; fingerprints = stores upstream 
 - ADR 151: The Reconnect Snapshot Runs Beside The Read Loop
 - ADR 152: A Failed Reconnect Snapshot Never Stops The Recording
 - ADR 153: A Wide Season Column Is Read In Its Own Type And Cast
+- ADR 154: Any Kalshi Frame With A Sequence Number Counts Toward The Gap Check
 
 ## Documentation pages (`docs/`)
 

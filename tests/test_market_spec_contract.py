@@ -15,6 +15,7 @@ import pytest
 
 from baseballpy.core.marketjournal import MarketRecord
 from baseballpy.core.marketnormalize import MarketTable, normalize
+from baseballpy.sources.kalshi.ws import kalshi_sequence
 from baseballpy.sources.kalshi.ws_tables import KALSHI_WS_TABLES
 from baseballpy.sources.polymarket.ws_tables import POLYMARKET_WS_TABLES
 
@@ -27,6 +28,9 @@ _TABLE_MESSAGES: dict[tuple[str, str], tuple[str, ...]] = {
     ("kalshi", "ws_trades"): ("trade",),
     ("kalshi", "ws_book_events"): ("orderbookSnapshot", "orderbookDelta"),
     ("kalshi", "ws_market_lifecycle"): ("marketLifecycleV2",),
+    ("kalshi", "ws_event_lifecycle"): ("eventLifecycle",),
+    ("kalshi", "ws_milestones"): ("milestoneUpdated",),
+    ("kalshi", "ws_event_fees"): ("eventFeeUpdate",),
     ("polymarket", "ws_price_changes"): ("priceChange",),
     ("polymarket", "ws_last_trades"): ("lastTradePrice",),
     ("polymarket", "ws_book_snapshots"): ("book",),
@@ -55,6 +59,9 @@ _KEPT_IN_EXTRAS: dict[tuple[str, str], dict[str, str]] = {
         "msg.additional_metadata": "nested market description, kept whole",
         "msg.price_level_structure": "price-step structure name",
         "msg.price_ranges": "list of price ranges, kept whole",
+    },
+    ("kalshi", "ws_milestones"): {
+        "msg.milestone": "the spec leaves the object open; its known fields are columns, the rest is kept"
     },
 }
 
@@ -262,3 +269,73 @@ def test_a_new_field_inside_a_list_of_structs_is_not_hidden_by_its_column() -> N
     assert {"bids[].price", "bids[].size", "asks[].price", "asks[].size"} <= covered
     assert not _is_covered("bids[].order_count", covered)
     assert not _is_covered("bids", covered)
+
+
+#: one frame of each other message of the lifecycle channel (event and milestone: recorded; fee: official example)
+_OTHER_LIFECYCLE_FRAMES: dict[str, dict[str, Any]] = {
+    "ws_event_lifecycle": {
+        "type": "event_lifecycle",
+        "sid": 1,
+        "seq": 67,
+        "msg": {
+            "event_ticker": "KXA-26",
+            "exchange_index": 0,
+            "title": "T",
+            "subtitle": "",
+            "collateral_return_type": "",
+            "series_ticker": "KXA",
+        },
+        "sending_ts_ms": 1795131951737,
+    },
+    "ws_milestones": {
+        "type": "milestone_updated",
+        "sid": 1,
+        "seq": 68,
+        "msg": {
+            "milestone_id": "ea9c",
+            "last_updated_ts_us": 1796349600445572,
+            "milestone": {
+                "category": "Crypto",
+                "details": {},
+                "id": "ea9c",
+                "type": "one_off_milestone",
+                "title": "BTC Hourly",
+                "start_date": "2026-12-04T02:00:00Z",
+                "end_date": "2026-12-04T03:00:00Z",
+                "primary_event_tickers": ["KXA-26"],
+                "related_event_tickers": ["KXA-26"],
+                "source_ids": {},
+            },
+        },
+        "sending_ts_ms": 1796349600454,
+    },
+    "ws_event_fees": {
+        "type": "event_fee_update",
+        "sid": 5,
+        "seq": 69,
+        "msg": {
+            "event_ticker": "KXA-26",
+            "fee_type_override": "quadratic",
+            "fee_multiplier_override": 1,
+        },
+        "sending_ts_ms": 1669149841234,
+    },
+}
+
+
+@pytest.mark.parametrize("table", sorted(_OTHER_LIFECYCLE_FRAMES))
+def test_every_lifecycle_channel_message_is_counted_and_reaches_its_table(table: str) -> None:
+    frame = _OTHER_LIFECYCLE_FRAMES[table]
+    assert kalshi_sequence(json.dumps(frame).encode()) == frame["seq"]
+    (row,) = _rows(KALSHI_WS_TABLES, table, [_record("lifecycle", frame)])
+    assert (row["sid"], row["seq"]) == (frame["sid"], frame["seq"])
+    assert row["sending_ts_ms"] == frame["sending_ts_ms"]
+
+
+def test_an_unknown_message_with_a_seq_still_counts() -> None:
+    """A type Kalshi adds later must not look like a gap (soak 3: each milestone_updated reconnected the socket)."""
+    assert kalshi_sequence(b'{"type":"something_new","sid":1,"seq":3,"msg":{}}') == 3
+    assert kalshi_sequence(b'{"type":"subscribed","id":1,"msg":{}}') is None
+    for frame_type in ("milestone_updated", "event_fee_update"):
+        with pytest.raises(ValueError, match="seq"):
+            kalshi_sequence(json.dumps({"type": frame_type, "sid": 1, "msg": {}}).encode())

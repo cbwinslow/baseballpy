@@ -4,13 +4,13 @@ This document provides an exhaustive catalog of all baseball datasets across the
 ecosystem, comparing `baseballpy` against `pybaseball`, `baseballr`, `MLB-StatsAPI`, and the
 official MLB OpenAPI specification.
 
-- **Total Registered Datasets in baseballpy:** 563
+- **Total Registered Datasets in baseballpy:** 566
 - **MLB Stats API:** 404 datasets across 65 API routes
 - **Statcast (Baseball Savant):** 50 datasets (MLB pitches, Minor League pitches, 36 leaderboards)
 - **Retrosheet:** 43 datasets (PBP events, game logs, boxscores, rosters)
 - **Lahman Database:** 27 datasets (complete historical database 1871–present)
 - **Chadwick Bureau:** 4 datasets (universal player ID crosswalk)
-- **Kalshi:** 10 datasets (MLB prediction-market catalog)
+- **Kalshi:** 13 datasets (MLB prediction-market catalog)
 - **Polymarket:** 13 datasets (MLB prediction-market catalog and prices)
 - **Baseball-Reference:** 2 datasets (WAR files)
 - **FanGraphs:** 10 datasets (private research files you supply)
@@ -631,7 +631,7 @@ or train any derived sabermetric metric without web scraping dependencies.
 | `umpires` | `retrosheet_umpires` | `season` | 4 | `umpire_id` | Umpires working each season (seasons/<year>/UMPIRES<year>.txt). |
 | `umpires0` | `retrosheet_umpires0` | `none` | 6 | `umpire_id` | Umpires with first and last game dates (biodata.zip umpires0.csv). |
 
-### KALSHI (10 datasets)
+### KALSHI (13 datasets)
 
 | Dataset Name | View Name | Partition | Columns | Primary Keys | Description |
 | :--- | :--- | :--- | :---: | :--- | :--- |
@@ -641,8 +641,11 @@ or train any derived sabermetric metric without web scraping dependencies.
 | `series` | `kalshi_series` | `none` | 15 | `ticker` | Kalshi MLB series (a template for repeated markets, with its fee terms). |
 | `trades` | `kalshi_trades` | `none` | 11 | `trade_id` | Kalshi MLB trades (every fill of a market that traded: price, size, taker side). |
 | `ws_book_events` | `kalshi_ws_book_events` | `none` | 17 | `connection_id`, `conn_seq`, `row_index` | Kalshi websocket order-book snapshot and delta events. |
+| `ws_event_fees` | `kalshi_ws_event_fees` | `none` | 12 | `connection_id`, `conn_seq`, `row_index` | Kalshi websocket event fee override changes (null means cleared). |
+| `ws_event_lifecycle` | `kalshi_ws_event_lifecycle` | `none` | 17 | `connection_id`, `conn_seq`, `row_index` | Kalshi websocket new-event announcements (lifecycle channel). |
 | `ws_gaps` | `kalshi_ws_gaps` | `none` | 11 | `connection_id`, `conn_seq`, `row_index` | Kalshi websocket reconnect and sequence-gap markers recorded by the market recorder. |
 | `ws_market_lifecycle` | `kalshi_ws_market_lifecycle` | `none` | 19 | `connection_id`, `conn_seq`, `row_index` | Kalshi websocket market lifecycle events (created, activated, closed, determined, settled) for all markets. |
+| `ws_milestones` | `kalshi_ws_milestones` | `none` | 21 | `connection_id`, `conn_seq`, `row_index` | Kalshi websocket milestone updates: the full milestone (game or one-off) after a change. |
 | `ws_ticker` | `kalshi_ws_ticker` | `none` | 21 | `connection_id`, `conn_seq`, `row_index` | Kalshi websocket ticker updates (price, best bid/ask, volume, open interest). |
 | `ws_trades` | `kalshi_ws_trades` | `none` | 18 | `connection_id`, `conn_seq`, `row_index` | Kalshi websocket trade executions (price, size, taker side, block flag). |
 
