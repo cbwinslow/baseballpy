@@ -12,7 +12,7 @@ WHERE WE ARE (2026-10-30: Retrosheet review DONE and archived; dlt spike done (A
 
 START
 1. Read `docs/agents/BACKLOG.md` and `docs/agents/PROJECT_MAP.md` (scorecard first); run `git status`, `git log --oneline -5`, `uv run python scripts/project_map.py --check`.
-2. Check the homelab: `ssh -o BatchMode=yes cbwdellr720 'pgrep -fa "[o]ptin3.py|[b]aseballpy ingest"; ls ~/baseballpy-scratch'`. No long run is expected there now; if one is, read its `.out`/`.err` or `logs/audit.jsonl` for progress instead of waiting blind. Do not touch `statsapi.mlb.com` more than once an hour while B-30 (HTTP 406 on league-wide v1/stats) is open, and never run the full `scripts/gen_mlb_schemas.py` (use `--only`).
+2. Check the homelab: `ssh -o BatchMode=yes cbwdellr720 'pgrep -fa "[o]ptin3.py|[b]aseballpy ingest"; ls ~/.baseballpy'`. No long run is expected there now; if one is, read its `.out`/`.err` or `logs/audit.jsonl` for progress instead of waiting blind. Do not touch `statsapi.mlb.com` more than once an hour while B-30 (HTTP 406 on league-wide v1/stats) is open, and never run the full `scripts/gen_mlb_schemas.py` (use `--only`).
 
 THE LOOP (repeat until the stop condition)
 1. Pick the first backlog item that is READY and whose dependencies are done. Start LONG items in the background first (`run_in_background`, or a detached run on the homelab), then work READY items while they run. Check long runs between items (audit log, output files), never by polling in a tight loop.
@@ -32,7 +32,7 @@ STATE AT START (all committed on `main` except this prompt's own commit; nothing
 - retrosheet.org times out from the PC and the homelab; `retrosheet-csv-bundles` was rejected (ADR 41); `boxfile.txt` is not available.
 
 STORAGE RULE (owner update 2026-10-29: about 120 GB is free on this PC's C: drive)
-Local runs are fine again: scratch lakes, multi-season ingests and the full test suite may run on this PC (watch free space with df, delete scratch homes you created when done). The homelab (ssh -o BatchMode=yes cbwdellr720, user cbwinslow, work in ~/baseballpy-scratch, Python 3.12 venv, polars[rtcompat], duckdb==1.4.4 because the CPU lacks AVX2) remains the place for very long or very large runs. Never override host-key verification. Never commit scratch scripts. The Retrosheet ingest code keeps pulling from retrosheet.org only; code as if no user is blocked.
+Local runs are fine again: scratch lakes, multi-season ingests and the full test suite may run on this PC (watch free space with df, delete scratch homes you created when done). The homelab (ssh -o BatchMode=yes cbwdellr720, user cbwinslow, data folder ~/.baseballpy (docs/agents/DATA_LOCATIONS.md), Python 3.12 venv, polars[rtcompat], duckdb==1.4.4 because the CPU lacks AVX2) remains the place for very long or very large runs. Never override host-key verification. Never commit scratch scripts. The Retrosheet ingest code keeps pulling from retrosheet.org only; code as if no user is blocked.
 
 CONSTRAINTS
 - OpenSpec change first for anything not covered; an ADR for each decision; spec deltas merged; finished changes archived; `EXECUTION_ORDER.md` kept current.

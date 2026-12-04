@@ -287,7 +287,8 @@ sockets, no sports socket) and Polymarket NHL (360 tokens plus the sports socket
 - **Conversion.** Kalshi 7,341,672 rows; Polymarket 56,255,777 rows (includes older journals still on disk);
   0 journals unreadable. Not yet done: replay-hash comparison for this run.
 - **Disk.** Free space fell to 2.1 GB at the end. Soak 1 journals (about 6.4 GB, 54 files) were copied to
-  `~/baseballpy-archive/soak1` on the homelab, verified by SHA-256 of every file, then removed locally (8.3 GB free).
+  the homelab, verified by SHA-256 of every file, then removed locally (8.3 GB free). Since 2026-12-03 they are in the
+  homelab data folder (`docs/agents/DATA_LOCATIONS.md`), under `raw/`.
 
 ## Evidence log: slice 5.5, the reconnect stall (2026-12-03)
 

@@ -239,6 +239,7 @@ currency = uses the shared `is_current()` check; fingerprints = stores upstream 
 - `docs/agents/AGENT_BOARD.md`
 - `docs/agents/AGY_DELEGATION.md`
 - `docs/agents/BACKLOG.md`
+- `docs/agents/DATA_LOCATIONS.md`
 - `docs/agents/GOAL_SEEK_PROMPT.md`
 - `docs/agents/LOOP_PROMPT.md`
 - `docs/agents/NEXT_GOAL.md`
