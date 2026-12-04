@@ -312,3 +312,16 @@ sockets, no sports socket) and Polymarket NHL (360 tokens plus the sports socket
 - **Fix:** ADR 152. `test_a_failing_snapshot_is_audited_and_recording_continues` reproduced the crash before the fix
   and passes after it.
 - **Not run live:** two recorders side by side were not repeated.
+
+## Evidence log: soak 3 (2026-12-03, 20:57 to 23:27 ET, 9,000 s, owner machine, with ADR 151 and 152)
+
+- All three recorder processes ran the full time without a crash.
+- **Polymarket NBA** (1,500 tokens, 3 sockets): 10.5M messages, 6 reconnects: 3 `slow consumer: send buffer full`, 3
+  normal (`all subscribed assets resolved`). No reconnect loop. Soak 2 had 20 in 240 min.
+- **Polymarket NHL** (338 tokens plus sports): 7.6M messages, 0 gaps.
+- **Not exercised:** no snapshot failed, so the ADR 152 path was not tested live.
+- **Still open:** four sockets reached the 1,000 item queue limit, so the reader still stalls at times.
+- **Kalshi:** ticker, trade and book 0 gaps (4.4M book messages). `lifecycle` had 296 false sequence gaps: the
+  `milestone_updated` frame carries `seq` but is not in `_SEQUENCED_TYPES` (`sources/kalshi/ws.py`). Not fixed.
+- **Clock:** +74 ms to over +181 ms in 2 h (Windows PC).
+- **Not done:** tonight's journals are not converted (2.4 GB free).
