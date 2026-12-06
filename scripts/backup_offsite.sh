@@ -71,8 +71,8 @@ case ${1:-} in
         ;;
     status)
         if pgrep -f "restic -r $repo" > /dev/null; then echo "running"; else echo "not running"; fi
-        [ -f "$log" ] && tail -n 8 "$log"
-        [ -s "$passfile" ] && restic_ snapshots --compact --no-lock | tail -n 6
+        if [ -f "$log" ]; then tail -n 8 "$log"; fi
+        if [ -s "$passfile" ]; then restic_ snapshots --compact --no-lock | tail -n 6; else echo "no password yet: run 'start' once"; fi
         ;;
     check)
         restic_ check --read-data-subset=5%
