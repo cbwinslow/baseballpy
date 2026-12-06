@@ -84,3 +84,7 @@ DuckDB 1.4.4. Second run of each query, seconds:
 
 Homelab disk: write 210 MB/s, read 450 MB/s. Network to the PC: 113 MB/s (wired 1 Gbps). Not measured: queries from the
 PC over a shared folder, (baseballpy itself ran on the homelab on 2026-12-04, below the table above).
+
+## Weekly Drive backup (2026-12-06)
+
+A cron job on `cbwdellr720` runs `scripts/backup_offsite.sh start` every Sunday at 04:00 (server time). It copies new and changed files to Google Drive `backups/baseballpy/current`; changed files keep their older version in `replaced/<date>/`. Progress: `sh scripts/backup_offsite.sh status`. The old copy of the lake on the PC (`C:\Users\blain\.baseballpy`) was deleted on 2026-12-06 after the Drive check found 0 differences. The disk-to-disk copy in `~/backups/baseballpy` is still made by hand.
