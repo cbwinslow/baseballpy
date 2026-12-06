@@ -9,7 +9,7 @@ Do not create other data folders.
 | **Data lake (main copy)** | `/mnt/storage/data-lake/baseballpy` on `cbwdellr720` (`~/.baseballpy` there links to it) | copied and verified 2026-12-04; also holds `old-test-data/` |
 | Old PC copy | `~/.baseballpy` on the PC | kept until the owner says to remove it; do not download new data into it |
 | Backup of the original downloads | `~/backups/baseballpy/current` on `cbwdellr720` (a different physical disk from the lake) | `raw`, `quarantine`, `state`, `inbox`, `logs`; made 2026-12-04; not automatic; `processed` is rebuilt from `raw` |
-| Offsite backup (encrypted) | Google Drive `backups/baseballpy` (restic repository) | `scripts/backup_offsite.sh`; the password is the owner's, in `~/.config/baseballpy/restic-password` on the homelab |
+| Offsite backup | Google Drive `backups/baseballpy/current` (plain files, no password) | `scripts/backup_offsite.sh`; changed files go to `replaced/<date>/` |
 | Throwaway test homes | the session's temporary folder, or `/tmp` | delete after use |
 
 ## Working on the homelab
@@ -33,7 +33,8 @@ Lowercase names with hyphens, one `backups/<project>` folder per place:
 
     homelab  ~/backups/baseballpy/current/            plain copy of raw, quarantine, state, inbox, logs
     homelab  ~/backups/baseballpy/replaced/<date>/    older versions of files a later copy changed
-    Drive    backups/baseballpy/                      encrypted; open only with restic, never edit by hand
+    Drive    backups/baseballpy/current/              the same plain copy
+    Drive    backups/baseballpy/replaced/<date>/      older versions of changed files
     Drive    backups/README.txt                       says what the folder is
 
 ## Refresh the backups
@@ -50,10 +51,11 @@ Second disk (protects against a deletion or a failed disk array):
 Google Drive (also protects against losing the server):
 
     cd ~/workspace/baseballpy
-    sh scripts/backup_offsite.sh start     # asks for a new password the first time
+    sh scripts/backup_offsite.sh start
     sh scripts/backup_offsite.sh status
+    sh scripts/backup_offsite.sh check     # compares Drive with the lake, changes nothing
 
-Keep the password somewhere outside the server. Without it the Drive backup cannot be opened.
+The files are not encrypted (the owner chose no password; the data is public baseball and market data).
 
 ## Move check, 2026-12-04
 

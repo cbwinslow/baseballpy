@@ -1,81 +1,54 @@
 #!/bin/sh
-# Encrypted offsite copy of the data lake's original files, with restic (through an rclone remote).
+# Offsite copy of the data lake's original files to Google Drive (or any rclone remote). Plain files, no password:
+# you can browse them in Drive.
 #
-#   sh scripts/backup_offsite.sh run       back up now (asks for a new password the first time)
+#   sh scripts/backup_offsite.sh run       copy now, in this terminal
 #   sh scripts/backup_offsite.sh start     same, but keeps running after you log out; progress in the log
-#   sh scripts/backup_offsite.sh status    is it running, last log lines, snapshots
-#   sh scripts/backup_offsite.sh check     verify the stored backup (reads back 5% of the data)
-#
-# Restore: restic -r "$BACKUP_REPO" --password-file "$BACKUP_PASSWORD_FILE" restore latest --target <empty folder>
+#   sh scripts/backup_offsite.sh status    is it running, last log lines
+#   sh scripts/backup_offsite.sh check     compare Drive with the lake (sizes and checksums), nothing is changed
 #
 # Only raw, quarantine, state, inbox and logs are copied: processed tables and views are rebuilt from raw.
-# restic never deletes old snapshots here, so a file deleted from the lake stays in earlier snapshots.
+# It never deletes: a file a later run changes goes to replaced/<date>/ first. Restore with
+#   rclone copy "$BACKUP_DEST/current" <empty folder>
 set -eu
 
 lake=${BASEBALLPY_HOME:-$HOME/.baseballpy}
-repo=${BACKUP_REPO:-rclone:gdrive:backups/baseballpy}
-passfile=${BACKUP_PASSWORD_FILE:-$HOME/.config/baseballpy/restic-password}
+dest=${BACKUP_DEST:-gdrive:backups/baseballpy}
 log=${BACKUP_LOG:-$lake/logs/backup-offsite.out}
+parts="raw quarantine state inbox logs"
 
-restic_() { restic -r "$repo" --password-file "$passfile" "$@"; }
-
-ask_password() {
-    [ -s "$passfile" ] && return 0
-    if [ ! -t 0 ]; then
-        echo "No password yet. Run this once from a terminal: sh scripts/backup_offsite.sh start" >&2
-        exit 1
-    fi
-    echo "Choose a backup password (12 characters or more). Keep a copy somewhere else: without it the backup cannot be opened."
-    trap 'stty echo' EXIT INT TERM
-    stty -echo
-    printf 'Password: ' && read -r first && echo
-    printf 'Again:    ' && read -r second && echo
-    stty echo
-    trap - EXIT INT TERM
-    [ "$first" = "$second" ] || { echo "The two passwords differ; nothing was saved." >&2; exit 1; }
-    [ "${#first}" -ge 12 ] || { echo "Too short; nothing was saved." >&2; exit 1; }
-    mkdir -p "$(dirname "$passfile")"
-    (umask 077 && printf '%s\n' "$first" > "$passfile")
-}
-
-open_repo() {
-    restic_ cat config > /dev/null 2>&1 || restic_ init
+filter_args() {
+    printf -- '%s\n' '- backup-offsite.*' '- *.lock'
+    for part in $parts; do printf -- '+ /%s/**\n' "$part"; done
+    printf -- '%s\n' '+ /VERSION' '- *'
 }
 
 run() {
-    cd "$lake"
-    mkdir -p state
+    mkdir -p "$lake/state"
     exec 9> "$lake/state/backup-offsite.lock"
     flock -n 9 || { echo "A backup is already running." >&2; exit 1; }
-    set --
-    for part in raw quarantine state inbox logs VERSION; do
-        [ -e "$part" ] && set -- "$@" "$part"
-    done
-    # the log file of this run and the lock change while it runs
-    restic_ backup --exclude 'backup-offsite.*' --tag baseballpy "$@"
+    filter_args | rclone copy "$lake" "$dest/current" --filter-from - \
+        --backup-dir "$dest/replaced/$(date +%F)" --transfers 8 --checkers 16 \
+        --stats 60s --stats-one-line --log-level NOTICE
+    echo "done $(date -u +%FT%TZ)"
 }
 
 case ${1:-} in
     run)
-        ask_password
-        open_repo
         run
         ;;
     start)
-        ask_password
-        open_repo
         mkdir -p "$(dirname "$log")" "$lake/state"
         flock -n "$lake/state/backup-offsite.lock" true || { echo "A backup is already running." >&2; exit 1; }
         nohup sh "$(cd "$(dirname "$0")" && pwd)/$(basename "$0")" run > "$log" 2>&1 < /dev/null &
         echo "Backup started. Progress: sh scripts/backup_offsite.sh status"
         ;;
     status)
-        if pgrep -f "restic -r $repo" > /dev/null; then echo "running"; else echo "not running"; fi
-        if [ -f "$log" ]; then tail -n 8 "$log"; fi
-        if [ -s "$passfile" ]; then restic_ snapshots --compact --no-lock | tail -n 6; else echo "no password yet: run 'start' once"; fi
+        if pgrep -f "rclone copy $lake" > /dev/null; then echo "running"; else echo "not running"; fi
+        if [ -f "$log" ]; then tail -n 5 "$log"; fi
         ;;
     check)
-        restic_ check --read-data-subset=5%
+        filter_args | rclone check "$lake" "$dest/current" --filter-from - --one-way --log-level NOTICE
         ;;
     *)
         echo "usage: sh scripts/backup_offsite.sh run|start|status|check" >&2
