@@ -121,7 +121,7 @@ Query official schedules, box scores, standings, and stream live games:
 
 ```python
 import asyncio
-from baseballpy.sources import mlb
+from baseballpy.sources import mlb_api as mlb
 
 # 1. Official game schedule
 schedule = mlb.get_schedule(season=2024)
