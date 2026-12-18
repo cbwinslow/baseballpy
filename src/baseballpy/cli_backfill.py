@@ -173,7 +173,7 @@ def backfill_cmd(
     ctx.exit(report.exit_code)
 
 
-def _update(ctx: click.Context, **options: object) -> None:
+def _update(ctx: click.Context, /, **options: object) -> None:
     ctx.invoke(backfill_cmd, plan_file="daily", **options)
 
 
