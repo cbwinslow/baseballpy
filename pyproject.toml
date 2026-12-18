@@ -139,5 +139,5 @@ markers = [
 ]
 
 [tool.hatch.build.targets.sdist]
-# the source archive carries the code, tests, docs and specs, not local scratch folders or reference dumps
-exclude = [".delta", ".claude", ".baseballpy", "docs/references"]
+# the source archive carries the code, tests, docs and specs, not local scratch folders, reference dumps or recorded third-party data samples
+exclude = [".delta", ".claude", ".baseballpy", "docs/references", "tests/fixtures", "docs/*_probe.json"]

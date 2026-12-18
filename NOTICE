@@ -11,6 +11,9 @@ Data sources (see docs/DATA_LICENSES.md for each source's terms)
 -----------------------------------------------------------------
 baseballpy ships no data. It downloads data on request from third parties; their terms apply
 to that data, not to this software.
+The git repository keeps small recorded samples of third-party responses in tests/fixtures and
+docs/*_probe.json for testing. They are left out of the PyPI packages. Their owners keep their rights;
+see docs/DATA_LICENSES.md.
 
 Retrosheet: The information used was obtained free of charge from, and is copyrighted by,
 Retrosheet. Interested parties may contact Retrosheet at https://www.retrosheet.org.
