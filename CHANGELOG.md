@@ -4,6 +4,10 @@ All notable changes. The version is bumped at release time (see `docs/RELEASING.
 
 ## Unreleased
 
+## 0.1.0 - 2026-12-18
+
+First release on PyPI.
+
 ### Added
 - `verify-roundtrip` checks the MLB API datasets cell by cell from the raw JSON (loose files and response-log segments), read-only; an error on one answer exits 1 (ADR 129).
 - `v_pitches_unique`: a view with one row per Statcast pitch key; the dataset keeps the provider's repeated 2026 rows (ADR 115, 119).

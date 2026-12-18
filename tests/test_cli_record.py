@@ -370,7 +370,7 @@ def test_record_markets_full_run_duration_audit_and_no_secret_leak(
     assert "polymarket-market" in result.output
     assert "kalshi-ticker" in result.output
     assert "15" in result.output
-    assert MARKET_WS_DIRNAME in result.output
+    assert MARKET_WS_DIRNAME in "".join(result.output.split())  # a long path wraps across lines
 
     events = get_audit_logger().read_events()
     clock_events = [ev for ev in events if ev.operation == "clock_check"]

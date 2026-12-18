@@ -73,6 +73,7 @@ baseballpy = "baseballpy.cli:main"
 Homepage = "https://github.com/cbwinslow/baseballpy"
 Source = "https://github.com/cbwinslow/baseballpy"
 Issues = "https://github.com/cbwinslow/baseballpy/issues"
+Documentation = "https://github.com/cbwinslow/baseballpy/tree/main/docs"
 
 [dependency-groups]
 dev = [
