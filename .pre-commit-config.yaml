@@ -1,3 +1,5 @@
+# Recorded API responses and reference text are data: hooks must not rewrite them or scan them for keys.
+exclude: ^(tests/fixtures/|docs/references/|docs/[^/]*_probe\.json$)
 repos:
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.17.2
