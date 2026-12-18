@@ -776,7 +776,9 @@ async def test_market_spec_takes_rest_snapshots_only_on_reconnect(
                             for r in journals[1][2]
                             if r.kind == "message" and r.direction == "recv"
                         }
-                        if frame_two.encode("utf-8") in recvd:
+                        snaps_done = [r for r in journals[1][2] if r.channel == "snapshot"]
+                        # the snapshots run beside the live feed; wait for both, or the test is a race
+                        if frame_two.encode("utf-8") in recvd and len(snaps_done) >= 2:
                             break
                     await asyncio.sleep(0.02)
                 stop.set()
